@@ -944,7 +944,7 @@ var SP_SCOPES = 'user-read-playback-state user-modify-playback-state user-read-c
 var SP = load('relojNoche.spotify') || {}; // {access, refresh, exp}
 var NP = null; // estado de reproducción actual
 var spPollTimer = null, spBusy = false;
-if (S.spClientId === undefined) S.spClientId = '';
+if (!S.spClientId) S.spClientId = 'aafe6a0ec2d34fca90f501fd7f402467';
 
 function spConnected() { return !!(SP && SP.refresh && S.spClientId); }
 function redirectUri() { return location.protocol + '//' + location.host + location.pathname.replace(/index\.html$/, ''); }
