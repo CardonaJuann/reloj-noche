@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cámara">
+<meta name="theme-color" content="#04060b">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Cámara · Reloj de noche</title>
+<style>
+html, body { margin: 0; height: 100%; background: #04060b; color: rgba(255,255,255,0.94); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif; overflow: hidden; }
+#bg { position: fixed; inset: 0; background:
+  radial-gradient(circle at 18% 22%, rgba(88,101,242,0.42), rgba(88,101,242,0) 40%),
+  radial-gradient(circle at 82% 78%, rgba(255,128,92,0.30), rgba(255,128,92,0) 45%),
+  radial-gradient(circle at 70% 15%, rgba(32,201,201,0.22), rgba(32,201,201,0) 38%), #04060b; }
+.glass { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 22px;
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
+#login { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(86vw, 380px); padding: 28px 24px; box-sizing: border-box; text-align: center; }
+h1 { font-weight: 300; font-size: 26px; margin: 0 0 4px; }
+.sub { color: rgba(255,255,255,0.55); font-size: 14px; margin-bottom: 22px; }
+input[type=password] { width: 100%; box-sizing: border-box; font-size: 28px; letter-spacing: 0.4em; text-align: center; padding: 12px; border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.25); color: #fff; outline: none; }
+label.rem { display: block; margin: 14px 0 18px; font-size: 14px; color: rgba(255,255,255,0.7); }
+button { font: inherit; border: 0; cursor: pointer; }
+.primary { width: 100%; font-size: 17px; padding: 14px; border-radius: 28px; background: #fff; color: #111; font-weight: 600; }
+#msg { margin-top: 14px; font-size: 14px; color: rgba(255,255,255,0.7); min-height: 20px; }
+#view { position: fixed; inset: 0; display: none; background: #000; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.osd { position: absolute; font-family: ui-monospace, Menlo, "SF Mono", monospace; font-size: 12px; letter-spacing: 0.08em; color: rgba(255,255,255,0.88);
+  text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; text-transform: uppercase; }
+#osdTL { left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 10px); }
+#osdTR { right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 10px); text-align: right; }
+#osdBL { left: calc(env(safe-area-inset-left) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); opacity: 0.7; }
+#rec { display: none; }
+#rec i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; margin-right: 6px; animation: b 1.6s infinite; vertical-align: 0; }
+@keyframes b { 50% { opacity: 0.2; } }
+#ctl { position: absolute; right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 8px; padding: 6px;
+  border-radius: 24px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12); transition: opacity 0.4s; }
+#ctl.hide { opacity: 0; pointer-events: none; }
+#ctl button { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.10); color: #fff; display: flex; align-items: center; justify-content: center; }
+#ctl button svg { width: 19px; height: 19px; }
+#ctl button.on { background: #fff; color: #111; }
+#ctl #hang { background: rgba(230,57,70,0.85); }
+#center { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: rgba(255,255,255,0.7); font-size: 13px; padding: 0 30px;
+  font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.06em; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<div id="login" class="glass">
+  <h1>Cámara de la tablet</h1>
+  <div class="sub">Reloj de noche · conexión cifrada directa</div>
+  <input type="password" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN" autocomplete="off">
+  <label class="rem"><input type="checkbox" id="remember"> Recordar el PIN en este iPhone</label>
+  <button class="primary" id="go">Ver cámara</button>
+  <div id="msg"></div>
+</div>
+
+<div id="view">
+  <video id="video" playsinline autoplay muted></video>
+  <div id="center"></div>
+  <div class="osd" id="osdTL"><span id="rec"><i></i>En vivo</span> &nbsp;CAM 01</div>
+  <div class="osd" id="osdTR"><span id="clock"></span><br><span id="vstatus"></span></div>
+  <div class="osd" id="osdBL"></div>
+  <div id="ctl">
+    <button id="snd" aria-label="Sonido"></button>
+    <button id="flip" aria-label="Cambiar cámara"></button>
+    <button id="hang" aria-label="Colgar"></button>
+  </div>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function svg(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
+  var IC = {
+    mute: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>'),
+    sound: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
+    flip: svg('<path d="M3 7h3l2-3h8l2 3h3v12H3z"/><path d="M9 13a3 3 0 0 0 5.6 1.5"/><path d="M15 12a3 3 0 0 0-5.6-1.5"/>'),
+    hang: svg('<path d="M22 15.5c-2.8-2.4-6.3-3.5-10-3.5s-7.2 1.1-10 3.5l2.2 2.6 3.6-1.6v-2.6c1.4-.4 2.8-.6 4.2-.6s2.8.2 4.2.6v2.6l3.6 1.6z" fill="currentColor"/>')
+  };
+  $('snd').innerHTML = IC.mute; $('flip').innerHTML = IC.flip; $('hang').innerHTML = IC.hang;
+
+  function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var m = /[#&]k=([a-z0-9]{12,64})/.exec(location.hash || '');
+  var key = m ? m[1] : load('camViewer.key');
+  if (m) store('camViewer.key', m[1]);
+  var PEER_OPTS = load('relojNoche.peerOpts') || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
+  var peer = null, conn = null, call = null, timer = null, connected = false;
+
+  function msg(t) { $('msg').textContent = t; }
+  function vstatus(t) { $('vstatus').textContent = t; }
+  function center(t) { $('center').textContent = t; }
+
+  if (!key) { msg('Abre esta página escaneando el QR que muestra la tablet en Ajustes > Cámara remota.'); $('go').disabled = true; }
+  var saved = load('camViewer.pin');
+  if (saved) { $('pin').value = saved; $('remember').checked = true; }
+  if (!window.Peer) msg('No se pudo cargar el módulo de conexión.');
+
+  function cleanup() {
+    clearTimeout(timer); connected = false;
+    if (call) { try { call.close(); } catch (e) {} call = null; }
+    if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    $('rec').style.display = 'none';
+    try { $('video').srcObject = null; } catch (e) {}
+  }
+  function backToLogin(text) { cleanup(); $('view').style.display = 'none'; $('login').style.display = 'block'; msg(text || ''); }
+
+  function start() {
+    var pin = ($('pin').value || '').replace(/\D/g, '');
+    if (pin.length < 4) { msg('Escribe el PIN de 4 a 8 números.'); return; }
+    if ($('remember').checked) store('camViewer.pin', pin); else store('camViewer.pin', null);
+    cleanup();
+    $('login').style.display = 'none'; $('view').style.display = 'block';
+    center('Conectando con la tablet…'); vstatus('');
+    peer = new Peer(PEER_OPTS);
+    timer = setTimeout(function () { if (!connected) backToLogin('No se pudo conectar. Revisa que la tablet tenga la app abierta, con internet y la cámara remota activada. Algunas redes móviles bloquean la conexión directa: prueba con Wi-Fi.'); }, 25000);
+    peer.on('open', function () {
+      conn = peer.connect('relojnoche-cam-' + key, { reliable: true });
+      conn.on('open', function () { conn.send({ t: 'auth', pin: pin }); center('Verificando PIN…'); });
+      conn.on('data', function (d) {
+        if (!d) return;
+        if (d.t === 'ok') { center('Encendiendo la cámara…'); vstatus(d.audio ? 'Video y audio' : 'Solo video'); }
+        else if (d.t === 'bad') backToLogin('PIN incorrecto.');
+        else if (d.t === 'locked') backToLogin('Demasiados intentos. Espera ' + (d.mins || 15) + ' minutos.');
+        else if (d.t === 'err') { center('La tablet no pudo abrir la cámara: ' + d.msg + '.'); }
+        else if (d.t === 'replaced') backToLogin('Otra sesión se conectó a la cámara.');
+      });
+      conn.on('close', function () { if ($('view').style.display === 'block') backToLogin('La conexión con la tablet se cerró.'); });
+    });
+    peer.on('call', function (c) {
+      if (c.peer !== 'relojnoche-cam-' + key) { try { c.close(); } catch (e) {} return; }
+      call = c; c.answer();
+      c.on('stream', function (s) {
+        connected = true; clearTimeout(timer);
+        var v = $('video'); v.srcObject = s; v.muted = true; $('snd').innerHTML = IC.mute; $('snd').className = '';
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+        center(''); $('rec').style.display = 'inline'; showCtl();
+        setTimeout(function () { var v = $('video'); if (v.videoWidth) $('osdBL').textContent = v.videoWidth + '×' + v.videoHeight; }, 1500);
+      });
+      c.on('close', function () { if (connected) { $('rec').style.display = 'none'; center('Reconectando cámara…'); } });
+    });
+    peer.on('error', function (e) {
+      var t = e && e.type;
+      if (t === 'peer-unavailable') backToLogin('La tablet no está disponible: revisa que tenga la app abierta y la cámara remota activada.');
+      else if (!connected) backToLogin('Error de conexión (' + t + ').');
+    });
+  }
+
+  // Reloj sobre la imagen y controles que se ocultan solos
+  function p2(n) { return n < 10 ? '0' + n : '' + n; }
+  setInterval(function () {
+    var d = new Date();
+    $('clock').textContent = p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + '  ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+  }, 1000);
+  var hideT = null;
+  function showCtl() { $('ctl').className = ''; clearTimeout(hideT); hideT = setTimeout(function () { $('ctl').className = 'hide'; }, 4000); }
+  $('view').addEventListener('click', showCtl);
+  $('ctl').addEventListener('click', function (e) { e.stopPropagation(); showCtl(); });
+
+  $('go').onclick = start;
+  $('pin').onkeydown = function (e) { if (e.key === 'Enter') start(); };
+  $('snd').onclick = function () {
+    var v = $('video'); v.muted = !v.muted; $('snd').innerHTML = v.muted ? IC.mute : IC.sound; $('snd').className = v.muted ? '' : 'on';
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  };
+  $('flip').onclick = function () { if (conn && conn.open) { conn.send({ t: 'flip' }); center('Cambiando de cámara…'); setTimeout(function () { if (connected) center(''); }, 2500); } };
+  $('hang').onclick = function () { try { if (conn && conn.open) conn.send({ t: 'bye' }); } catch (e) {} setTimeout(function () { backToLogin(''); }, 150); };
+  window.addEventListener('pagehide', function () { try { if (conn && conn.open) conn.send({ t: 'bye' }); } catch (e) {} });
+  if (key && saved && window.Peer) start();
+})();
+</script>
+</body>
+</html>

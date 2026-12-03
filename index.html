@@ -73,7 +73,7 @@ body.hasPhotos.blur .glass { background: rgba(18,20,28,0.30); }
 #right { -webkit-flex: 1; flex: 1; padding: 2.6vh 2.4vw; min-width: 0; }
 
 #clock { white-space: nowrap; line-height: 0.95; font-weight: 100; }
-#hm { font-size: 29vh; letter-spacing: -0.035em; }
+#hm { font-size: 25vh; letter-spacing: -0.035em; }
 #sfx { display: inline-block; margin-left: 1vw; vertical-align: top; padding-top: 3.5vh; }
 #ss { display: block; font-size: 5vh; color: rgba(255,255,255,0.5); font-weight: 200; }
 #ampm { display: block; font-size: 3.4vh; color: rgba(255,255,255,0.5); margin-top: 0.8vh; font-weight: 300; letter-spacing: 0.08em; }
@@ -135,7 +135,7 @@ body.night #right, body.night #hours, body.night #np { display: none; }
 body.night #topbar { visibility: hidden; }
 body.night #left { text-align: center; padding-right: 0; }
 body.night #clock { color: #a3281a; }
-body.night #hm { font-size: 38vh; }
+body.night #hm { font-size: 34vh; }
 body.night #ss, body.night #ampm { color: #7a1d12; }
 body.night #date { color: #7a1d12; }
 body.night #nightinfo { display: block; color: #7a1d12; }
@@ -147,7 +147,7 @@ body.night.peek #hours { display: -webkit-flex; display: flex; }
 body.night.peek.hasNp #np { display: -webkit-inline-flex; display: inline-flex; }
 body.night.peek #topbar { visibility: visible; }
 body.night.peek #nightinfo { display: none; }
-body.night.peek #hm { font-size: 29vh; }
+body.night.peek #hm { font-size: 25vh; }
 body.night.peek #left { text-align: left; padding-right: 3vw; }
 body.night.peek #app { opacity: 0.6; }
 body.night #soundHint { background: none; color: #7a1d12; border: 1px solid #2a0906; }
@@ -200,6 +200,17 @@ body.night #soundPanel button.sel { background: #3a0c07; color: #c03a24; }
 body.night #brCircle { background: radial-gradient(circle, rgba(160,40,26,0.35), rgba(160,40,26,0.08) 60%, rgba(160,40,26,0) 72%); border-color: #2a0906; }
 body.night #breath { color: #9a2a1a; }
 body.night #brInfo { color: #5a140c; }
+
+/* ---------- Cámara en vivo ---------- */
+#camLive { position: fixed; left: 1.6vw; top: 1.6vh; z-index: 45; display: none; font-size: 1.5vh; letter-spacing: 0.18em;
+  color: rgba(255,90,90,0.9); text-transform: uppercase; pointer-events: none; }
+#camLive i { display: inline-block; width: 1.3vh; height: 1.3vh; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 1vh rgba(255,59,59,0.8);
+  margin-right: 0.7vh; vertical-align: -0.1vh; -webkit-animation: camblink 1.6s infinite; animation: camblink 1.6s infinite; }
+@-webkit-keyframes camblink { 50% { opacity: 0.25; } } @keyframes camblink { 50% { opacity: 0.25; } }
+body.night #camLive { color: #7a1d12; }
+body.night #camLive i { background: #a3281a; box-shadow: none; }
+body.hasMic #camLive { left: 1.6vw; }
+#settings .bigcode { font-size: 40px; letter-spacing: 0.25em; font-weight: 300; margin: 6px 0; }
 
 /* ---------- Ajustes ---------- */
 #settings { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #0c0e14; display: none; z-index: 30;
@@ -309,6 +320,7 @@ body.night #brInfo { color: #5a140c; }
 <div id="dim"></div>
 <div id="soundHint">Toca la pantalla una vez para activar el sonido de la alarma</div>
 <div id="toast"></div>
+<div id="camLive"></div>
 
 <div id="soundPanel"><div class="box">
   <button id="spClose">✕</button>
@@ -407,7 +419,27 @@ body.night #brInfo { color: #5a140c; }
       <input type="text" id="spRedirect" readonly>
     </div>
     <div class="row"><button id="spConnect" class="primary">Conectar con Spotify</button><button id="spDisconnect">Desconectar</button></div>
+    <div class="row"><button id="linkRecvBtn">Vincular desde mi iPhone</button><button id="spDiagBtn">Probar conexión</button></div>
+    <div id="linkBox" style="display:none;padding:8px 0"><div id="linkCode" class="bigcode"></div><div id="linkMsg" class="hint"></div></div>
+    <div id="linkSendRow" style="display:none;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.07)">
+      <label for="linkSendCode">Enviar esta sesión a la tablet</label>
+      <input type="text" id="linkSendCode" placeholder="Código que muestra la tablet" maxlength="8" autocapitalize="characters" autocomplete="off">
+      <button id="linkSendBtn" class="primary">Enviar sesión a la tablet</button>
+      <div id="linkSendMsg" class="hint"></div>
+    </div>
+    <div class="hint" id="spDiag"></div>
     <div class="hint" id="spHint">Muestra lo que suena en tu cuenta (por ejemplo en el Google Nest) y lo controla. El Nest debe estar sonando: inícialo con una rutina de Google Home o desde el celular.</div>
+
+    <h2>Cámara remota</h2>
+    <div class="row"><label for="camOn">Permitir ver la cámara desde mi iPhone</label><input type="checkbox" id="camOn"></div>
+    <div class="row"><label for="camPin">PIN (4 a 8 números)</label><input type="password" id="camPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" style="width:140px" autocomplete="off"></div>
+    <div class="row"><label for="camAudioOn">Incluir audio (micrófono)</label><input type="checkbox" id="camAudioOn"></div>
+    <div class="row"><label for="camFacing">Cámara</label><select id="camFacing"><option value="user">Frontal</option><option value="environment">Trasera</option></select></div>
+    <div class="row"><label>Estado: <b id="camStatus"></b></label></div>
+    <div class="row"><button id="camTestBtn">Probar cámara</button><button id="camLinkBtn" class="primary">Mostrar enlace para el iPhone</button><button id="camNewKeyBtn">Cambiar enlace</button></div>
+    <video id="camPreview" playsinline muted style="display:none;width:100%;max-width:360px;border-radius:12px;margin-top:8px;background:#000"></video>
+    <div id="camLinkBox" style="display:none;padding:6px 0"><div id="camQR" style="background:#fff;display:inline-block;padding:6px;border-radius:10px;margin-top:6px;line-height:0"></div><input type="text" id="camLinkText" readonly></div>
+    <div class="hint">Escanea el QR con la cámara del iPhone y agrega la página a tu pantalla de inicio. La cámara solo se enciende mientras miras, nada se graba, y la tablet muestra un aviso rojo "en vivo" durante la transmisión. "Cambiar enlace" deja sin acceso a cualquier enlace anterior. Tras 5 PIN incorrectos se bloquea 15 minutos. Guarda los ajustes después de activarla.</div>
 
     <h2>Voz</h2>
     <div class="hint" id="voiceInfo"></div>
@@ -448,7 +480,8 @@ var DEFAULTS = {
   alOn: false, alTime: '06:00', alDays: [1, 2, 3, 4, 5], alSound: 'tone', radioUrl: '',
   photoOn: true, photoMin: 2, glass: true,
   brief: true, sunrise: true, sunriseMin: 20, cars: [{ name: '', digit: '', exempt: false }, { name: '', digit: '', exempt: false }],
-  rainAlert: true, showAir: true, showFin: true, dynBg: true, ambVol: 0.5
+  rainAlert: true, showAir: true, showFin: true, dynBg: true, ambVol: 0.5,
+  camOn: false, camPin: '', camKey: '', camFacing: 'user', camAudio: true
 };
 var S = load('relojNoche.ajustes') || {};
 for (var k in DEFAULTS) if (DEFAULTS.hasOwnProperty(k) && S[k] === undefined) S[k] = DEFAULTS[k];
@@ -547,6 +580,7 @@ function tick() {
     lastMinuteKey = key;
     $('date').innerHTML = DIAS[now.getDay()] + ', ' + now.getDate() + ' de ' + MESES[now.getMonth()];
     updateNight(now);
+    fitClock();
     renderAlarmIndicator();
     renderNightInfo();
     renderPicoYPlaca(now);
@@ -555,6 +589,21 @@ function tick() {
   checkAlarm(now);
   sunriseTick(now);
 }
+
+/* ======================= Ajuste automático de la hora ======================= */
+function fitClock() {
+  var hm = $('hm'), clock = $('clock'), left = $('left');
+  hm.style.fontSize = '';
+  var cs = window.getComputedStyle(left);
+  var avail = left.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  var w = clock.scrollWidth;
+  if (avail > 0 && w > avail) {
+    var cur = parseFloat(window.getComputedStyle(hm).fontSize);
+    hm.style.fontSize = Math.floor(cur * (avail / w) * 0.97) + 'px';
+  }
+}
+window.addEventListener('resize', function () { setTimeout(fitClock, 100); });
+window.addEventListener('orientationchange', function () { setTimeout(fitClock, 300); });
 
 /* ======================= Modo noche ======================= */
 var override = load('relojNoche.override'); // {night: bool, until: ms}
@@ -589,6 +638,7 @@ function updateNight(now) {
   isNightNow = n;
   toggleClass(document.body, 'night', n);
   removeClass(document.body, 'peek');
+  setTimeout(fitClock, 0);
   $('dim').style.opacity = n ? (S.dim / 100) : 0;
   if (window.fully && typeof fully.setScreenBrightness === 'function') {
     try { fully.setScreenBrightness(n ? 3 : 140); } catch (e) {}
@@ -626,9 +676,10 @@ document.addEventListener('click', function (ev) {
   if (ev.target && ev.target.closest && (ev.target.closest('#micBtn') || ev.target.closest('#settings'))) return;
   addClass(document.body, 'peek');
   $('dim').style.opacity = 0;
+  fitClock();
   if (spConnected()) spSchedule(200);
   clearTimeout(peekTimer);
-  peekTimer = setTimeout(function () { removeClass(document.body, 'peek'); if (isNightNow) $('dim').style.opacity = S.dim / 100; }, 15000);
+  peekTimer = setTimeout(function () { removeClass(document.body, 'peek'); fitClock(); if (isNightNow) $('dim').style.opacity = S.dim / 100; }, 15000);
 }, true);
 
 /* ======================= Clima ======================= */
@@ -1277,6 +1328,7 @@ function renderSpSettings() {
   $('spClientId').value = S.spClientId || '';
   $('spRedirect').value = redirectUri();
   $('spStatus').innerHTML = spConnected() ? 'Conectado' : 'No conectado';
+  if ($('linkSendRow')) $('linkSendRow').style.display = spConnected() ? 'block' : 'none';
   if (location.protocol !== 'https:') $('spStatus').innerHTML += ' (necesita la app publicada en https)';
 }
 $('spConnect').onclick = function () {
@@ -1772,6 +1824,262 @@ function extrasVoice(t) {
   return false;
 }
 
+/* ======================= Conexión entre dispositivos (PeerJS) ======================= */
+var PEER_OPTS = load('relojNoche.peerOpts') || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
+var peerLibState = 0, peerLibWaiters = []; // 0 sin cargar, 1 cargando, 2 lista, 3 error
+function loadScript(src, ok, fail) {
+  var s = document.createElement('script'); s.src = src; s.async = true;
+  s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+}
+function withPeer(cb) {
+  if (peerLibState === 2) { cb(true); return; }
+  if (peerLibState === 3) { cb(false); return; }
+  peerLibWaiters.push(cb);
+  if (peerLibState === 1) return;
+  peerLibState = 1;
+  loadScript('peerjs.min.js', function () {
+    peerLibState = window.Peer ? 2 : 3;
+    var w = peerLibWaiters; peerLibWaiters = []; for (var i = 0; i < w.length; i++) w[i](peerLibState === 2);
+  }, function () {
+    peerLibState = 3;
+    var w = peerLibWaiters; peerLibWaiters = []; for (var i = 0; i < w.length; i++) w[i](false);
+  });
+}
+function randomCode(n, alphabet) {
+  var a = new Uint8Array(n), out = ''; window.crypto.getRandomValues(a);
+  for (var i = 0; i < n; i++) out += alphabet.charAt(a[i] % alphabet.length);
+  return out;
+}
+var CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+var KEY_ALPHA = 'abcdefghijkmnopqrstuvwxyz23456789';
+function getMedia(constraints, ok, fail) {
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { navigator.mediaDevices.getUserMedia(constraints).then(ok)['catch'](fail); return; }
+  var legacy = navigator.getUserMedia || navigator.webkitGetUserMedia;
+  if (legacy) legacy.call(navigator, constraints, ok, fail); else fail({ name: 'NotSupportedError' });
+}
+function mediaErrorText(e) {
+  var n = (e && e.name) || '';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'la tablet no dio permiso para la cámara';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'no se encontró la cámara';
+  if (n === 'NotReadableError' || n === 'TrackStartError') return 'otra app está usando la cámara';
+  if (n === 'NotSupportedError') return 'este navegador no permite usar la cámara';
+  return n || 'error de cámara';
+}
+
+/* ======================= Cámara remota (emisor) ======================= */
+var camPeer = null, camConn = null, camCall = null, camStream = null, camRetry = null, camStatus = 'Apagada';
+var camLock = load('relojNoche.camLock') || { fails: 0, until: 0 };
+function camHostId() { return 'relojnoche-cam-' + S.camKey; }
+function camViewerUrl() { return location.protocol + '//' + location.host + location.pathname.replace(/index\.html$/, '') + 'camara.html#k=' + S.camKey; }
+function setCamStatus(t) { camStatus = t; if ($('camStatus')) $('camStatus').innerHTML = escapeHtml(t); }
+function camStopHost() {
+  clearTimeout(camRetry); camEndView();
+  if (camPeer) { try { camPeer.destroy(); } catch (e) {} camPeer = null; }
+  setCamStatus('Apagada');
+}
+function camStartHost() {
+  camStopHost();
+  if (!S.camOn) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') { setCamStatus('Necesita la app publicada en https'); return; }
+  if (!/^\d{4,8}$/.test(S.camPin || '')) { setCamStatus('Define un PIN de 4 a 8 números'); return; }
+  setCamStatus('Conectando…');
+  withPeer(function (ok) {
+    if (!ok) { setCamStatus('No se pudo cargar el módulo de conexión'); return; }
+    if (!S.camOn) return;
+    var p = new Peer(camHostId(), PEER_OPTS);
+    camPeer = p;
+    p.on('open', function () { if (camPeer === p) setCamStatus('Lista: puedes verla desde el iPhone'); });
+    p.on('connection', camOnConn);
+    p.on('call', function (c) { try { c.close(); } catch (e) {} }); // no se aceptan llamadas entrantes
+    p.on('disconnected', function () { if (camPeer === p && !p.destroyed) { setCamStatus('Reconectando…'); setTimeout(function () { try { if (camPeer === p && !p.destroyed) p.reconnect(); } catch (e) {} }, 3000); } });
+    p.on('error', function (err) {
+      if (camPeer !== p) return;
+      var t = err && err.type;
+      if (t === 'peer-unavailable') return;
+      setCamStatus(t === 'unavailable-id' ? 'Otra pantalla ya tiene la cámara abierta; reintento…' : 'Sin conexión (' + (t || 'error') + '); reintento…');
+      clearTimeout(camRetry); camRetry = setTimeout(camStartHost, t === 'unavailable-id' ? 20000 : 10000);
+    });
+  });
+}
+function camOnConn(conn) {
+  var authed = false;
+  conn.on('data', function (msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.t === 'auth') {
+      if (Date.now() < camLock.until) { conn.send({ t: 'locked', mins: Math.ceil((camLock.until - Date.now()) / 60000) }); setTimeout(function () { conn.close(); }, 400); return; }
+      if (String(msg.pin) === String(S.camPin)) {
+        authed = true; camLock = { fails: 0, until: 0 }; store('relojNoche.camLock', camLock);
+        if (camConn && camConn !== conn) { try { camConn.send({ t: 'replaced' }); camConn.close(); } catch (e) {} camEndView(); }
+        camConn = conn;
+        conn.send({ t: 'ok', audio: !!S.camAudio });
+        camStreamTo(conn);
+      } else {
+        camLock.fails++;
+        if (camLock.fails >= 5) { camLock.until = Date.now() + 15 * 60000; camLock.fails = 0; }
+        store('relojNoche.camLock', camLock);
+        conn.send({ t: camLock.until > Date.now() ? 'locked' : 'bad', mins: 15 });
+        setTimeout(function () { conn.close(); }, 400);
+      }
+      return;
+    }
+    if (!authed) return;
+    if (msg.t === 'bye') { camEndView(); return; }
+    if (msg.t === 'flip') { S.camFacing = S.camFacing === 'user' ? 'environment' : 'user'; saveSettings(); camRestartStream(); return; }
+  });
+  conn.on('close', function () { if (conn === camConn) camEndView(); });
+  conn.on('error', function () { if (conn === camConn) camEndView(); });
+}
+function camConstraints() {
+  return {
+    video: { facingMode: S.camFacing || 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 15 } },
+    audio: S.camAudio ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : false
+  };
+}
+function camStreamTo(conn) {
+  getMedia(camConstraints(), function (stream) {
+    if (conn !== camConn) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+    camStream = stream;
+    var c = camPeer.call(conn.peer, stream);
+    camCall = c;
+    if (c) {
+      c.on('close', function () { if (camCall === c && camConn === conn) camEndView(); });
+      c.on('error', function () { if (camCall === c && camConn === conn) camEndView(); });
+    }
+    setLive(true);
+  }, function (e) {
+    try { conn.send({ t: 'err', msg: mediaErrorText(e) }); } catch (er) {}
+  });
+}
+function camRestartStream() {
+  if (!camConn) return;
+  var conn = camConn, old = camCall;
+  camCall = null;
+  if (old) { try { old.close(); } catch (e) {} }
+  if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+  camConn = conn;
+  setTimeout(function () { if (camConn === conn) camStreamTo(conn); }, 400);
+}
+function camEndView() {
+  var c = camConn; camConn = null;
+  if (camCall) { try { camCall.close(); } catch (e) {} camCall = null; }
+  if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+  if (c) { try { c.close(); } catch (e) {} }
+  setLive(false);
+}
+function setLive(on) {
+  $('camLive').style.display = on ? 'block' : 'none';
+  if (on) $('camLive').innerHTML = '<i></i>' + (S.camAudio ? 'En vivo · audio' : 'En vivo');
+}
+// Vista previa en ajustes (también sirve para dar el permiso de cámara una sola vez)
+var camPreviewStream = null;
+function camPreview() {
+  camPreviewStop();
+  getMedia(camConstraints(), function (s) {
+    camPreviewStream = s; var v = $('camPreview'); v.style.display = 'block';
+    try { v.srcObject = s; } catch (e) { v.src = URL.createObjectURL(s); }
+    v.muted = true; var pr = v.play(); if (pr && pr['catch']) pr['catch'](function () {});
+    toast('Cámara funcionando');
+  }, function (e) { toast('No se pudo abrir la cámara: ' + mediaErrorText(e)); });
+}
+function camPreviewStop() {
+  if (camPreviewStream) { camPreviewStream.getTracks().forEach(function (t) { t.stop(); }); camPreviewStream = null; }
+  if ($('camPreview')) { $('camPreview').style.display = 'none'; try { $('camPreview').srcObject = null; } catch (e) {} }
+}
+function withQR(cb) { if (window.qrcode) { cb(); return; } loadScript('qrcode.js', cb, function () { toast('No se pudo generar el QR'); }); }
+function camShowLink() {
+  if (!S.camKey) { S.camKey = randomCode(22, KEY_ALPHA); saveSettings(); }
+  var url = camViewerUrl();
+  $('camLinkBox').style.display = 'block';
+  $('camLinkText').value = url;
+  withQR(function () {
+    var q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('camQR').innerHTML = q.createSvgTag({ cellSize: 5, margin: 3 });
+  });
+}
+
+/* ======================= Vincular Spotify entre dispositivos ======================= */
+var linkPeer = null, linkTimer = null;
+function linkStop() { clearTimeout(linkTimer); if (linkPeer) { try { linkPeer.destroy(); } catch (e) {} linkPeer = null; } }
+// En la tablet: muestra un código y espera la sesión
+function linkReceive() {
+  linkStop();
+  var code = randomCode(6, CODE_ALPHA);
+  $('linkBox').style.display = 'block';
+  $('linkCode').innerHTML = code.substr(0, 3) + ' ' + code.substr(3);
+  $('linkMsg').innerHTML = 'Conectando…';
+  withPeer(function (ok) {
+    if (!ok) { $('linkMsg').innerHTML = 'No se pudo cargar el módulo de conexión.'; return; }
+    var p = new Peer('relojnoche-link-' + code, PEER_OPTS); linkPeer = p;
+    p.on('open', function () { $('linkMsg').innerHTML = 'Ahora, en tu iPhone: abre esta app, conéctate a Spotify y toca "Enviar sesión a la tablet" con este código. Vence en 5 minutos.'; });
+    p.on('connection', function (conn) {
+      conn.on('data', function (m) {
+        if (!m || m.t !== 'spotify' || typeof m.refresh !== 'string' || m.refresh.length < 20 || m.refresh.length > 600) return;
+        SP = { refresh: m.refresh, access: null, exp: 0 }; store('relojNoche.spotify', SP);
+        if (typeof m.clientId === 'string' && /^[a-f0-9]{32}$/.test(m.clientId)) { S.spClientId = m.clientId; saveSettings(); }
+        try { conn.send({ t: 'ok' }); } catch (e) {}
+        $('linkMsg').innerHTML = '¡Listo! Spotify quedó conectado en esta tablet.';
+        toast('Spotify conectado');
+        renderSpSettings(); spSchedule(800);
+        setTimeout(function () { linkStop(); $('linkBox').style.display = 'none'; }, 4000);
+      });
+    });
+    p.on('error', function (e) { if (e && e.type !== 'peer-unavailable') $('linkMsg').innerHTML = 'Error de conexión (' + e.type + '). Toca de nuevo "Vincular desde mi iPhone".'; });
+  });
+  linkTimer = setTimeout(function () { linkStop(); $('linkMsg').innerHTML = 'El código venció. Genera uno nuevo.'; }, 5 * 60000);
+}
+// En el iPhone: envía la sesión al código de la tablet
+function linkSend() {
+  var code = ($('linkSendCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) { toast('Escribe el código de 6 caracteres que muestra la tablet'); return; }
+  if (!spConnected()) { toast('Primero conecta Spotify en este dispositivo'); return; }
+  linkStop();
+  $('linkSendMsg').innerHTML = 'Enviando…';
+  withPeer(function (ok) {
+    if (!ok) { $('linkSendMsg').innerHTML = 'No se pudo cargar el módulo de conexión.'; return; }
+    var p = new Peer(PEER_OPTS); linkPeer = p;
+    var done = false;
+    linkTimer = setTimeout(function () { if (!done) { $('linkSendMsg').innerHTML = 'No encontré la tablet. Revisa el código y que la tablet tenga la pantalla de vinculación abierta.'; linkStop(); } }, 20000);
+    p.on('open', function () {
+      var conn = p.connect('relojnoche-link-' + code, { reliable: true });
+      conn.on('open', function () { conn.send({ t: 'spotify', refresh: SP.refresh, clientId: S.spClientId }); });
+      conn.on('data', function (m) {
+        if (m && m.t === 'ok') {
+          done = true; clearTimeout(linkTimer);
+          // Spotify rota los tokens: este dispositivo se desconecta para no invalidar el de la tablet
+          SP = {}; store('relojNoche.spotify', SP); setNp(null); clearTimeout(spPollTimer);
+          $('linkSendMsg').innerHTML = 'Sesión enviada. La tablet quedó conectada y este dispositivo se desconectó de Spotify.';
+          renderSpSettings(); setTimeout(linkStop, 1500);
+        }
+      });
+    });
+    p.on('error', function (e) {
+      if (e && e.type === 'peer-unavailable') { done = true; clearTimeout(linkTimer); $('linkSendMsg').innerHTML = 'No encontré ese código. Revisa que esté bien escrito y que no haya vencido.'; linkStop(); }
+    });
+  });
+}
+// Diagnóstico: ¿la tablet puede hablar con Spotify?
+function spDiagnose() {
+  $('spDiag').innerHTML = 'Probando…';
+  var res = {}, pending = 2;
+  function done() {
+    if (--pending) return;
+    var a = res.acc, b = res.api;
+    var okA = a === 400 || a === 401 || a === 200, okB = b === 401 || b === 200;
+    $('spDiag').innerHTML = (okA && okB) ? 'Conexión con Spotify: OK. Si la página de inicio de sesión no carga en esta tablet, usa "Vincular desde mi iPhone".'
+      : 'La tablet no logra conectarse con Spotify (' + (okA ? '' : 'cuentas: ' + (a || 'sin respuesta') + ' ') + (okB ? '' : 'API: ' + (b || 'sin respuesta')) + '). Puede ser un problema de certificados del Android viejo.';
+  }
+  var x = new XMLHttpRequest();
+  x.open('POST', 'https://accounts.spotify.com/api/token', true);
+  x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  x.timeout = 15000;
+  x.onload = function () { res.acc = x.status; done(); }; x.onerror = x.ontimeout = function () { res.acc = 0; done(); };
+  x.send('grant_type=refresh_token&refresh_token=prueba&client_id=' + encodeURIComponent(S.spClientId || ''));
+  var y = new XMLHttpRequest();
+  y.open('GET', 'https://api.spotify.com/v1/me', true); y.timeout = 15000;
+  y.onload = function () { res.api = y.status; done(); }; y.onerror = y.ontimeout = function () { res.api = 0; done(); };
+  y.send();
+}
+
 /* ======================= Pantalla de ajustes ======================= */
 var pendingCity = null;
 function buildDays() {
@@ -1797,9 +2105,11 @@ function openSettings() {
   $('briefOn').checked = S.brief; $('sunriseOn').checked = S.sunrise; $('sunriseMin').value = S.sunriseMin;
   for (var ci = 0; ci < 2; ci++) { var car = S.cars[ci] || {}; $('car' + ci + 'name').value = car.name || ''; $('car' + ci + 'digit').value = car.digit === undefined ? '' : String(car.digit); $('car' + ci + 'ex').checked = !!car.exempt; }
   $('rainOn').checked = S.rainAlert; $('airOn').checked = S.showAir; $('finOn').checked = S.showFin; $('dynBgOn').checked = S.dynBg;
+  $('camOn').checked = S.camOn; $('camPin').value = S.camPin || ''; $('camAudioOn').checked = S.camAudio; $('camFacing').value = S.camFacing || 'user';
+  setCamStatus(camStatus); $('camLinkBox').style.display = 'none';
   $('settings').style.display = 'block';
 }
-function closeSettings() { $('settings').style.display = 'none'; stopTone(); stopRadio(); }
+function closeSettings() { $('settings').style.display = 'none'; stopTone(); stopRadio(); camPreviewStop(); }
 $('gearBtn').onclick = function (e) { e.stopPropagation(); openSettings(); };
 $('closeSettings').onclick = closeSettings;
 $('dimLevel').oninput = function () { $('dimVal').innerHTML = this.value; };
@@ -1824,6 +2134,12 @@ $('saveSettings').onclick = function () {
   renderPicoYPlaca(new Date()); computeRain(); renderRain(); bgTheme = ''; updateBg(new Date()); renderFin();
   if (S.showFin && !wasFin) { refreshBtc(); refreshTrm(); }
   if (S.showAir && !wasAir) refreshAir();
+  var camSig = [S.camOn, S.camPin, S.camAudio, S.camFacing, S.camKey].join('|');
+  S.camOn = $('camOn').checked; S.camPin = ($('camPin').value || '').replace(/\D/g, '').substr(0, 8); S.camAudio = $('camAudioOn').checked; S.camFacing = $('camFacing').value;
+  if (S.camOn && !S.camKey) S.camKey = randomCode(22, KEY_ALPHA);
+  saveSettings();
+  if (S.camOn && !/^\d{4,8}$/.test(S.camPin)) toast('La cámara necesita un PIN de 4 a 8 números');
+  if ([S.camOn, S.camPin, S.camAudio, S.camFacing, S.camKey].join('|') !== camSig) { if (S.camOn) camStartHost(); else camStopHost(); }
   applyGlass();
   spSchedule(300);
   override = null; store('relojNoche.override', null);
@@ -1888,6 +2204,16 @@ spSchedule(300);
   $('car0digit').innerHTML = opts; $('car1digit').innerHTML = opts;
 })();
 renderPicoYPlaca(new Date()); updateBg(new Date()); renderFin(); renderSleep();
+$('camTestBtn').onclick = function () { S.camFacing = $('camFacing').value; S.camAudio = $('camAudioOn').checked; camPreview(); };
+$('camLinkBtn').onclick = function () { camShowLink(); };
+$('camNewKeyBtn').onclick = function () {
+  S.camKey = randomCode(22, KEY_ALPHA); saveSettings(); camShowLink(); if (S.camOn) camStartHost();
+  toast('Enlace nuevo creado: el anterior ya no funciona');
+};
+$('linkRecvBtn').onclick = function () { linkReceive(); };
+$('linkSendBtn').onclick = function () { linkSend(); };
+$('spDiagBtn').onclick = function () { spDiagnose(); };
+if (S.camOn) setTimeout(camStartHost, 2500);
 refreshAir(); refreshBtc(); refreshTrm();
 if (AC) {
   try { actx = new AC(); if (actx.state === 'running') audioUnlocked = true; } catch (e) {}
