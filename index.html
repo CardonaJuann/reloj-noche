@@ -1825,7 +1825,7 @@ function extrasVoice(t) {
 }
 
 /* ======================= Conexión entre dispositivos (PeerJS) ======================= */
-var PEER_OPTS = load('relojNoche.peerOpts') || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] } };
+var PEER_OPTS = load('relojNoche.peerOpts') || { debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.relay.metered.ca:80'] }, { urls: ['turn:standard.relay.metered.ca:80', 'turn:standard.relay.metered.ca:80?transport=tcp', 'turn:standard.relay.metered.ca:443', 'turns:standard.relay.metered.ca:443?transport=tcp'], username: '1a65b11282584d001924135e', credential: 'IIkCCSQ4WPn7Ifw3' }] } };
 var peerLibError = '';
 var peerLibState = 0, peerLibWaiters = []; // 0 sin cargar, 1 cargando, 2 lista, 3 error
 function loadScript(src, ok, fail) {
