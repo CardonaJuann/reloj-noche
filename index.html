@@ -1825,7 +1825,8 @@ function extrasVoice(t) {
 }
 
 /* ======================= Conexión entre dispositivos (PeerJS) ======================= */
-var PEER_OPTS = load('relojNoche.peerOpts') || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
+var PEER_OPTS = load('relojNoche.peerOpts') || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] } };
+var peerLibError = '';
 var peerLibState = 0, peerLibWaiters = []; // 0 sin cargar, 1 cargando, 2 lista, 3 error
 function loadScript(src, ok, fail) {
   var s = document.createElement('script'); s.src = src; s.async = true;
@@ -1837,10 +1838,15 @@ function withPeer(cb) {
   peerLibWaiters.push(cb);
   if (peerLibState === 1) return;
   peerLibState = 1;
-  loadScript('peerjs.min.js', function () {
+  // Versión traducida a JavaScript antiguo para el Chrome de Android 5
+  var onErr = function (ev) { peerLibError = (ev && ev.message) || 'error'; };
+  window.addEventListener('error', onErr);
+  loadScript('peerjs-compat.js', function () {
+    window.removeEventListener('error', onErr);
     peerLibState = window.Peer ? 2 : 3;
     var w = peerLibWaiters; peerLibWaiters = []; for (var i = 0; i < w.length; i++) w[i](peerLibState === 2);
   }, function () {
+    window.removeEventListener('error', onErr); peerLibError = 'no se pudo descargar';
     peerLibState = 3;
     var w = peerLibWaiters; peerLibWaiters = []; for (var i = 0; i < w.length; i++) w[i](false);
   });
@@ -1884,7 +1890,7 @@ function camStartHost() {
   if (!/^\d{4,8}$/.test(S.camPin || '')) { setCamStatus('Define un PIN de 4 a 8 números'); return; }
   setCamStatus('Conectando…');
   withPeer(function (ok) {
-    if (!ok) { setCamStatus('No se pudo cargar el módulo de conexión'); return; }
+    if (!ok) { setCamStatus('No se pudo cargar el módulo de conexión' + (peerLibError ? ' (' + peerLibError + ')' : '')); return; }
     if (!S.camOn) return;
     var p = new Peer(camHostId(), PEER_OPTS);
     camPeer = p;
@@ -2008,7 +2014,7 @@ function linkReceive() {
   $('linkCode').innerHTML = code.substr(0, 3) + ' ' + code.substr(3);
   $('linkMsg').innerHTML = 'Conectando…';
   withPeer(function (ok) {
-    if (!ok) { $('linkMsg').innerHTML = 'No se pudo cargar el módulo de conexión.'; return; }
+    if (!ok) { $('linkMsg').innerHTML = escapeHtml('No se pudo cargar el módulo de conexión' + (peerLibError ? ' (' + peerLibError + ')' : '') + '.'); return; }
     var p = new Peer('relojnoche-link-' + code, PEER_OPTS); linkPeer = p;
     p.on('open', function () { $('linkMsg').innerHTML = 'Ahora, en tu iPhone: abre esta app, conéctate a Spotify y toca "Enviar sesión a la tablet" con este código. Vence en 5 minutos.'; });
     p.on('connection', function (conn) {
@@ -2035,7 +2041,7 @@ function linkSend() {
   linkStop();
   $('linkSendMsg').innerHTML = 'Enviando…';
   withPeer(function (ok) {
-    if (!ok) { $('linkSendMsg').innerHTML = 'No se pudo cargar el módulo de conexión.'; return; }
+    if (!ok) { $('linkSendMsg').innerHTML = escapeHtml('No se pudo cargar el módulo de conexión' + (peerLibError ? ' (' + peerLibError + ')' : '') + '.'); return; }
     var p = new Peer(PEER_OPTS); linkPeer = p;
     var done = false;
     linkTimer = setTimeout(function () { if (!done) { $('linkSendMsg').innerHTML = 'No encontré la tablet. Revisa el código y que la tablet tenga la pantalla de vinculación abierta.'; linkStop(); } }, 20000);
