@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Diagnóstico · Reloj de noche</title>
+<style>
+body{margin:0;background:#0b0d14;color:#eee;font-family:Roboto,Arial,sans-serif;font-size:17px;padding:16px}
+h1{font-weight:300;font-size:24px;margin:0 0 4px} .sub{color:#999;font-size:14px;margin-bottom:12px}
+.r{padding:9px 0;border-bottom:1px solid #222} .k{color:#bbb} .ok{color:#6fdc8c} .bad{color:#ff7b7b} .wait{color:#e6c35c}
+#probeBox{margin:10px 0;color:#bbb;font-size:15px} input{font-size:18px;padding:6px;width:120px;background:#222;color:#fff;border:1px solid #444;border-radius:6px}
+button{font-size:16px;padding:8px 14px;border-radius:16px;border:0;background:#fff;color:#111;margin-left:6px}
+</style></head><body>
+<h1>Diagnóstico de conexión</h1>
+<div class="sub">Toma una captura de esta pantalla cuando todas las líneas terminen.</div>
+<div id="out"></div>
+<div id="probeBox">Prueba con otro equipo (opcional): <input id="probe" placeholder="código"><button id="probeBtn">Probar</button></div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function line(label) { var d = document.createElement('div'); d.className = 'r'; d.innerHTML = '<span class="k">' + label + ':</span> <span class="wait">probando…</span>'; out.appendChild(d); return function (ok, txt) { d.innerHTML = '<span class="k">' + label + ':</span> <span class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✔ ' : '✘ ') + txt + '</span>'; }; }
+  function info(label, txt) { var d = document.createElement('div'); d.className = 'r'; d.innerHTML = '<span class="k">' + label + ':</span> ' + txt; out.appendChild(d); }
+  var ua = navigator.userAgent, m = /Chrome\/(\d+)/.exec(ua);
+  info('Navegador', m ? 'Chrome ' + m[1] : ua.replace(/</g, '&lt;'));
+  info('Android', (/Android ([\d.]+)/.exec(ua) || [0, '?'])[1]);
+  var hasPC = !!(window.RTCPeerConnection || window.webkitRTCPeerConnection);
+  info('WebRTC', hasPC ? '<span class="ok">✔ disponible</span>' : '<span class="bad">✘ no disponible</span>');
+  info('Cámara (getUserMedia)', (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? '<span class="ok">✔ moderna</span>' : ((navigator.webkitGetUserMedia || navigator.getUserMedia) ? '<span class="wait">antigua</span>' : '<span class="bad">✘ no</span>'));
+
+  function xhr(label, method, url, okCodes) {
+    var done = line(label), x = new XMLHttpRequest();
+    try { x.open(method, url, true); } catch (e) { done(false, 'error'); return; }
+    x.timeout = 15000;
+    x.onload = function () { done(okCodes.indexOf(x.status) >= 0, 'HTTP ' + x.status); };
+    x.onerror = function () { done(false, 'sin respuesta (posible certificado)'); };
+    x.ontimeout = function () { done(false, 'tiempo agotado'); };
+    x.send();
+  }
+  xhr('Servidor de conexión (HTTPS)', 'GET', 'https://0.peerjs.com/peerjs/id?ts=' + Date.now(), [200]);
+  xhr('Spotify cuentas', 'POST', 'https://accounts.spotify.com/api/token', [400, 401]);
+  xhr('Spotify API', 'GET', 'https://api.spotify.com/v1/me', [401]);
+  xhr('Clima', 'GET', 'https://api.open-meteo.com/v1/forecast?latitude=4.7&longitude=-74.1&current=temperature_2m', [200]);
+
+  var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }];
+  // Candidatos ICE: host (red local), srflx (STUN), relay (TURN)
+  (function () {
+    var done = line('Rutas de red (ICE)');
+    var PC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+    if (!PC) { done(false, 'sin WebRTC'); return; }
+    var types = {}, pc;
+    try { pc = new PC({ iceServers: ICE }); } catch (e) { try { pc = new PC({ iceServers: [{ url: 'stun:stun.l.google.com:19302' }] }); } catch (e2) { done(false, 'no se pudo crear (' + e.message + ')'); return; } }
+    pc.onicecandidate = function (ev) { if (ev.candidate) { var t = / typ (\w+)/.exec(ev.candidate.candidate); if (t) types[t[1]] = (types[t[1]] || 0) + 1; } };
+    try { pc.createDataChannel('x'); } catch (e) {}
+    var p = pc.createOffer(function (o) { pc.setLocalDescription(o); }, function () {});
+    if (p && p.then) p.then(function (o) { return pc.setLocalDescription(o); })['catch'](function () {});
+    setTimeout(function () { var k = Object.keys(types); try { pc.close(); } catch (e) {} done(!!types.relay || !!types.srflx, k.length ? k.join(', ') : 'ninguna'); }, 8000);
+  })();
+
+  var peerLine = line('Módulo de conexión'), peerOpen = line('Registro en el servidor'), loop = line('Conexión interna de prueba');
+  var errMsg = '';
+  window.addEventListener('error', function (e) { errMsg = e.message || 'error'; });
+  var s = document.createElement('script'); s.src = 'peerjs-compat.js?v=' + Date.now();
+  s.onerror = function () { peerLine(false, 'no se pudo descargar'); };
+  s.onload = function () {
+    if (!window.Peer) { peerLine(false, 'no arrancó (' + errMsg + ')'); return; }
+    peerLine(true, 'cargado');
+    var opts = { debug: 0, config: { iceServers: ICE } };
+    var code = 'diag' + Math.random().toString(36).slice(2, 8), t0 = Date.now(), a, b;
+    try { a = new Peer('relojnoche-diag-' + code, opts); } catch (e) { peerOpen(false, 'error al crear: ' + e.message); return; }
+    var openT = setTimeout(function () { peerOpen(false, 'sin respuesta en 15 s'); }, 15000);
+    a.on('error', function (e) { clearTimeout(openT); peerOpen(false, 'error: ' + (e.type || e.message)); });
+    a.on('open', function () {
+      clearTimeout(openT); peerOpen(true, 'OK en ' + (Date.now() - t0) + ' ms');
+      a.on('connection', function (c) { c.on('data', function () { c.send('pong'); }); });
+      b = new Peer(opts);
+      var lt = setTimeout(function () { loop(false, 'no abrió en 20 s'); }, 20000);
+      b.on('error', function (e) { clearTimeout(lt); loop(false, 'error: ' + e.type); });
+      b.on('open', function () {
+        var c = b.connect('relojnoche-diag-' + code, { reliable: true });
+        c.on('open', function () { c.send('ping'); });
+        c.on('data', function () { clearTimeout(lt); loop(true, 'OK en ' + (Date.now() - t0) + ' ms'); });
+        c.on('error', function (e) { clearTimeout(lt); loop(false, 'error canal: ' + (e && e.type)); });
+      });
+      window.__diagPeer = a;
+    });
+  };
+  document.head.appendChild(s);
+
+  document.getElementById('probeBtn').onclick = function () {
+    var code = (document.getElementById('probe').value || '').trim().toUpperCase();
+    if (!code || !window.Peer) return;
+    var done = line('Conexión con el otro equipo (' + code + ')'), t0 = Date.now();
+    var p = new Peer({ debug: 0, config: { iceServers: ICE } });
+    var t = setTimeout(function () { done(false, 'no abrió en 25 s'); }, 25000);
+    p.on('error', function (e) { clearTimeout(t); done(false, 'error: ' + e.type); });
+    p.on('open', function () {
+      var c = p.connect('relojnoche-probe-' + code, { reliable: true });
+      c.on('open', function () { c.send({ ua: navigator.userAgent }); });
+      c.on('data', function (d) { clearTimeout(t); done(true, 'OK en ' + (Date.now() - t0) + ' ms'); });
+    });
+  };
+})();
+</script>
+</body></html>
