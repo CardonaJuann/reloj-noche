@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Reloj de noche</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: #04060b; overflow: hidden; }
+body {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: rgba(255,255,255,0.94);
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: rgba(0,0,0,0);
+}
+button { font-family: inherit; }
+
+/* ---------- Fondo ---------- */
+#bgBase { position: fixed; top: -10%; left: -10%; right: -10%; bottom: -10%;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(88,101,242,0.42), rgba(88,101,242,0) 38%),
+    radial-gradient(circle at 82% 78%, rgba(255,128,92,0.30), rgba(255,128,92,0) 42%),
+    radial-gradient(circle at 72% 18%, rgba(32,201,201,0.22), rgba(32,201,201,0) 36%),
+    radial-gradient(circle at 30% 85%, rgba(176,92,255,0.22), rgba(176,92,255,0) 40%),
+    #04060b; }
+.bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center;
+  opacity: 0; -webkit-transition: opacity 2s; transition: opacity 2s; }
+.bg.on { opacity: 1; }
+#shade { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.22); display: none; }
+body.hasPhotos #shade { display: block; }
+body.hasPhotos #clock, body.hasPhotos #date { text-shadow: 0 2px 18px rgba(0,0,0,0.45); }
+
+/* ---------- Vidrio ---------- */
+.glass { background: rgba(255,255,255,0.075); border: 1px solid rgba(255,255,255,0.16); border-radius: 2.6vh;
+  box-shadow: 0 1.2vh 4vh rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.10); }
+body.blur .glass { -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); background: rgba(255,255,255,0.10); }
+body.hasPhotos .glass { background: rgba(20,22,30,0.28); }
+body.hasPhotos.blur .glass { background: rgba(18,20,28,0.30); }
+
+#app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 3vh 4vw 4vh; box-sizing: border-box;
+  display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+
+#topbar { height: 5vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: flex-end; justify-content: flex-end; font-size: 2.2vh; color: rgba(255,255,255,0.55); }
+#topbar > * { margin-left: 2vw; }
+#alarmInd { cursor: pointer; padding: 0.7vh 1.6vh; border-radius: 3vh; color: rgba(255,255,255,0.8); }
+#alarmInd:empty { display: none; }
+#alarmInd svg, #bat svg { width: 2.4vh; height: 2.4vh; vertical-align: -0.5vh; margin-right: 0.5vw; }
+.iconBtn { background: none; border: 0; color: rgba(255,255,255,0.55); padding: 0.6vh; cursor: pointer; }
+.iconBtn svg { width: 3.4vh; height: 3.4vh; display: block; }
+
+#main { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; min-height: 0; }
+#left { -webkit-flex: 1.4; flex: 1.4; min-width: 0; padding-right: 3vw; }
+#right { -webkit-flex: 1; flex: 1; padding: 2.6vh 2.4vw; min-width: 0; }
+
+#clock { white-space: nowrap; line-height: 0.95; font-weight: 100; }
+#hm { font-size: 29vh; letter-spacing: -0.035em; }
+#sfx { display: inline-block; margin-left: 1vw; vertical-align: top; padding-top: 3.5vh; }
+#ss { display: block; font-size: 5vh; color: rgba(255,255,255,0.5); font-weight: 200; }
+#ampm { display: block; font-size: 3.4vh; color: rgba(255,255,255,0.5); margin-top: 0.8vh; font-weight: 300; letter-spacing: 0.08em; }
+#date { font-size: 2.6vh; color: rgba(255,255,255,0.65); margin-top: 2vh; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 400; }
+#nightinfo { display: none; font-size: 3.6vh; margin-top: 3vh; }
+
+.ico svg { display: block; width: 100%; height: 100%; }
+#now { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+#nowIcon { width: 9vh; height: 9vh; margin-right: 1.6vw; color: rgba(255,255,255,0.92); }
+#nowTemp { font-size: 9vh; font-weight: 200; line-height: 1; letter-spacing: -0.02em; }
+#nowDesc { font-size: 2.3vh; color: rgba(255,255,255,0.7); margin-top: 0.6vh; }
+#nowMeta, #sun { font-size: 2.1vh; color: rgba(255,255,255,0.55); margin-top: 1.6vh; }
+#sun { margin-top: 0.9vh; }
+#sun svg { width: 2.3vh; height: 2.3vh; vertical-align: -0.5vh; margin-right: 0.4vw; }
+#sun span { margin-right: 1.8vw; }
+#days { margin-top: 2vh; padding-top: 1.2vh; border-top: 1px solid rgba(255,255,255,0.10); }
+.day { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 2.4vh; padding: 0.75vh 0; }
+.day .dn { width: 7.5em; color: rgba(255,255,255,0.75); }
+.day .ico { width: 3.2vh; height: 3.2vh; margin-right: 1vw; color: rgba(255,255,255,0.85); }
+.day .rng { -webkit-flex: 1; flex: 1; }
+.day .mx { color: #fff; }
+.day .mn { color: rgba(255,255,255,0.45); margin-left: 0.6em; }
+.day .rp { color: rgba(150,200,255,0.85); font-size: 2vh; min-width: 3.2em; text-align: right; }
+#status { margin-top: 1.4vh; font-size: 1.6vh; color: rgba(255,255,255,0.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.04em; }
+
+#hours { display: -webkit-flex; display: flex; padding: 1.6vh 1vw; margin-top: 2vh; }
+.hr { -webkit-flex: 1; flex: 1; text-align: center; font-size: 2.3vh; }
+.hr .t { color: rgba(255,255,255,0.5); font-size: 1.9vh; letter-spacing: 0.04em; }
+.hr .ico { width: 4.4vh; height: 4.4vh; margin: 0.8vh auto; color: rgba(255,255,255,0.9); }
+.hr .p { color: rgba(150,200,255,0.85); font-size: 1.8vh; margin-top: 0.3vh; min-height: 2.1vh; }
+
+/* ---------- Spotify ---------- */
+#np { display: none; margin-top: 3.4vh; -webkit-align-items: center; align-items: center; max-width: 100%;
+  padding: 1.4vh; padding-right: 1.6vw; box-sizing: border-box; border-radius: 2.4vh; }
+body.hasNp #np { display: -webkit-inline-flex; display: inline-flex; }
+#npArt { width: 10vh; height: 10vh; border-radius: 1.6vh; background: rgba(255,255,255,0.08) center / cover no-repeat; margin-right: 1.4vw;
+  -webkit-flex: none; flex: none; }
+#npInfo { min-width: 0; -webkit-flex: 1; flex: 1; max-width: 30vw; }
+#npTitle, #npArtist, #npDev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#npTitle { font-size: 2.5vh; font-weight: 500; }
+#npArtist { font-size: 2.1vh; color: rgba(255,255,255,0.6); margin-top: 0.3vh; }
+#npDev { font-size: 1.7vh; color: rgba(30,215,96,0.9); margin-top: 0.4vh; }
+#npCtl { margin-top: 0.4vh; white-space: nowrap; margin-left: -0.8vh; }
+#npCtl button { background: none; border: 0; color: rgba(255,255,255,0.85); width: 4.8vh; height: 4.8vh; padding: 1.1vh; margin-right: 0.3vw; cursor: pointer; border-radius: 50%; }
+#npCtl button svg { width: 100%; height: 100%; display: block; }
+#npCtl #npPlay { background: rgba(255,255,255,0.9); color: #111; padding: 1.3vh; }
+#npCtl #npVolDown { margin-left: 0.8vw; }
+#npCtl #npVolDown, #npCtl #npVolUp { color: rgba(255,255,255,0.5); }
+
+/* ---------- Modo noche ---------- */
+body.night { background: #000; }
+body.night #bgBase, body.night .bg, body.night #shade { display: none; }
+body.night #right, body.night #hours, body.night #np { display: none; }
+body.night #topbar { visibility: hidden; }
+body.night #left { text-align: center; padding-right: 0; }
+body.night #clock { color: #a3281a; }
+body.night #hm { font-size: 38vh; }
+body.night #ss, body.night #ampm { color: #7a1d12; }
+body.night #date { color: #7a1d12; }
+body.night #nightinfo { display: block; color: #7a1d12; }
+body.night #nightinfo svg { width: 3vh; height: 3vh; vertical-align: -0.5vh; }
+body.night #micBtn { color: #7a1d12; border-color: #2a0906; background: none; box-shadow: none; }
+body.night .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,0.04); box-shadow: none; }
+body.night.peek #right { display: block; }
+body.night.peek #hours { display: -webkit-flex; display: flex; }
+body.night.peek.hasNp #np { display: -webkit-inline-flex; display: inline-flex; }
+body.night.peek #topbar { visibility: visible; }
+body.night.peek #nightinfo { display: none; }
+body.night.peek #hm { font-size: 29vh; }
+body.night.peek #left { text-align: left; padding-right: 3vw; }
+body.night.peek #app { opacity: 0.6; }
+body.night #soundHint { background: none; color: #7a1d12; border: 1px solid #2a0906; }
+#dim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; }
+
+/* ---------- Micrófono ---------- */
+#micBtn { position: fixed; left: 4vw; bottom: 4vh; width: 8vh; height: 8vh; border-radius: 50%;
+  color: rgba(255,255,255,0.85); display: none; padding: 2.1vh; box-sizing: border-box; z-index: 5; }
+#micBtn svg { width: 100%; height: 100%; display: block; }
+body.hasMic #micBtn { display: block; }
+body.hasMic #hours { margin-left: 10vh; }
+#micBtn.listening { background: rgba(230,57,70,0.85); color: #fff; border-color: rgba(255,255,255,0.4); }
+#voiceBox { position: fixed; left: 14vh; bottom: 4vh; right: 4vw; font-size: 3vh; color: #fff; background: rgba(15,17,25,0.75);
+  border: 1px solid rgba(255,255,255,0.15); padding: 1.6vh 2vw; border-radius: 2vh; display: none; z-index: 6; }
+body.blur #voiceBox, body.blur #toast { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); background: rgba(30,32,45,0.55); }
+
+/* ---------- Alarma sonando ---------- */
+#alarmScreen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: none; z-index: 20; text-align: center; padding-top: 12vh; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 30%, rgba(255,160,90,0.45), rgba(255,160,90,0) 55%), radial-gradient(circle at 20% 90%, rgba(255,90,120,0.25), rgba(255,90,120,0) 45%), #0b0605; }
+#alarmScreen .big { font-size: 26vh; font-weight: 100; color: #fff; line-height: 1; letter-spacing: -0.03em; }
+#alarmScreen .lbl { font-size: 2.6vh; color: rgba(255,255,255,0.7); margin: 2.4vh 0 7vh; letter-spacing: 0.4em; text-transform: uppercase; }
+#alarmScreen button { font-size: 3.6vh; padding: 2.6vh 5vw; margin: 0 1.5vw; border-radius: 6vh; border: 1px solid rgba(255,255,255,0.25); }
+#snoozeBtn { background: rgba(255,255,255,0.92); color: #1a0d05; }
+#stopBtn { background: rgba(255,255,255,0.10); color: #fff; }
+
+/* ---------- Ajustes ---------- */
+#settings { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #0c0e14; display: none; z-index: 30;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; color: #eee; font-size: 16px; }
+#settings .wrap { max-width: 720px; margin: 0 auto; padding: 18px 20px 80px; }
+#settings h1 { font-size: 26px; margin: 8px 0 4px; font-weight: 300; }
+#settings h2 { font-size: 12px; margin: 30px 0 8px; color: rgba(255,255,255,0.5); font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; }
+#settings .row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 11px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07); -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+#settings .row > label:first-child { -webkit-flex: 1; flex: 1; min-width: 180px; }
+#settings input[type=text], #settings input[type=url], #settings input[type=time], #settings input[type=number], #settings select {
+  font-size: 16px; padding: 8px 10px; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; }
+#settings input[type=text], #settings input[type=url] { width: 100%; box-sizing: border-box; margin-top: 6px; }
+#settings button { font-size: 15px; padding: 9px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #fff; margin: 4px 6px 4px 0; }
+#settings button.primary { background: #fff; color: #111; border-color: #fff; }
+#settings .hint { color: rgba(255,255,255,0.45); font-size: 14px; margin-top: 6px; line-height: 1.45; }
+#settings .days label { display: inline-block; margin: 4px 12px 4px 0; }
+#cityResults div { padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.07); cursor: pointer; }
+#settings .actions { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(12,14,20,0.92); padding: 10px 20px; text-align: right; border-top: 1px solid rgba(255,255,255,0.08); }
+
+#toast { position: fixed; left: 50%; top: 4vh; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  background: rgba(20,22,30,0.85); border: 1px solid rgba(255,255,255,0.15); color: #fff; padding: 1.3vh 2.4vw; border-radius: 3vh; font-size: 2.4vh; display: none; z-index: 40; }
+#soundHint { position: fixed; left: 50%; top: 1.6vh; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  background: rgba(255,255,255,0.9); color: #111; padding: 1vh 2.2vw; border-radius: 3vh; font-size: 2vh; display: none; z-index: 7; }
+
+/* ---------- Vertical ---------- */
+@media (orientation: portrait) {
+  #main { -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+  #left, #right { width: 100%; padding-right: 0; -webkit-flex: none; flex: none; box-sizing: border-box; }
+  #right { margin-top: 3vh; padding: 2.4vh 4vw; }
+  #hm { font-size: 21vw; }
+  #sun { display: none; }
+  #np { margin-top: 2.4vh; }
+  #npArt { width: 8vh; height: 8vh; }
+  body.night #hm { font-size: 27vw; }
+  #sfx { padding-top: 3vw; }
+  #ss { font-size: 4.5vw; } #ampm { font-size: 3.6vw; }
+  #date { font-size: 2.8vw; }
+  #topbar { font-size: 3vw; }
+  #nowIcon { width: 12vw; height: 12vw; }
+  #nowTemp { font-size: 11vw; }
+  #nowDesc { font-size: 3.4vw; }
+  #nowMeta, #sun { font-size: 3vw; }
+  .day { font-size: 3.4vw; }
+  .day .ico { width: 4.4vw; height: 4.4vw; }
+  .day .rp { font-size: 3vw; }
+  #status { font-size: 2.4vw; }
+  .hr { font-size: 3.2vw; white-space: nowrap; }
+  .hr .t { font-size: 2.7vw; }
+  .hr .ico { width: 6vw; height: 6vw; }
+  .hr .p { font-size: 2.6vw; }
+  #npInfo { max-width: 55vw; }
+  #micBtn { width: 11vw; height: 11vw; padding: 2.8vw; }
+  body.hasMic #hours { margin-left: 13vw; }
+}
+</style>
+</head>
+<body>
+<div id="bgBase"></div>
+<div id="bgA" class="bg"></div><div id="bgB" class="bg"></div><div id="shade"></div>
+
+<div id="app">
+  <div id="topbar">
+    <div id="alarmInd" class="glass"></div>
+    <div id="bat"></div>
+    <button id="gearBtn" class="iconBtn" aria-label="Ajustes"></button>
+  </div>
+  <div id="main">
+    <div id="left">
+      <div id="clock"><span id="hm">--:--</span><span id="sfx"><span id="ss"></span><span id="ampm"></span></span></div>
+      <div id="date"></div>
+      <div id="nightinfo"></div>
+      <div id="np" class="glass">
+        <div id="npArt"></div>
+        <div id="npInfo">
+          <div id="npTitle"></div>
+          <div id="npArtist"></div>
+          <div id="npDev"></div>
+          <div id="npCtl">
+            <button id="npPrev" aria-label="Anterior"></button><button id="npPlay" aria-label="Reproducir o pausar"></button><button id="npNext" aria-label="Siguiente"></button><button id="npVolDown" aria-label="Bajar volumen"></button><button id="npVolUp" aria-label="Subir volumen"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="right" class="glass">
+      <div id="now"><div id="nowIcon" class="ico"></div><div><div id="nowTemp">--°</div><div id="nowDesc">Cargando clima…</div></div></div>
+      <div id="nowMeta"></div>
+      <div id="sun"></div>
+      <div id="days"></div>
+      <div id="status"></div>
+    </div>
+  </div>
+  <div id="hours" class="glass"></div>
+</div>
+
+<button id="micBtn" class="glass" aria-label="Hablar"></button>
+<div id="voiceBox"></div>
+<div id="dim"></div>
+<div id="soundHint">Toca la pantalla una vez para activar el sonido de la alarma</div>
+<div id="toast"></div>
+
+<div id="alarmScreen">
+  <div class="big" id="alarmClock"></div>
+  <div class="lbl">Alarma</div>
+  <button id="snoozeBtn">Posponer 9 min</button>
+  <button id="stopBtn">Apagar</button>
+</div>
+
+<div id="settings">
+  <div class="wrap">
+    <h1>Ajustes</h1>
+    <div class="hint">Se guardan en esta tablet.</div>
+
+    <h2>Ubicación del clima</h2>
+    <div class="row"><label>Ciudad actual: <b id="cityName"></b></label></div>
+    <div class="row" style="display:block">
+      <label for="citySearch">Buscar otra ciudad</label>
+      <input type="text" id="citySearch" placeholder="Ej: Bogotá, Medellín, Manizales">
+      <button id="citySearchBtn">Buscar</button>
+      <div id="cityResults"></div>
+    </div>
+
+    <h2>Apariencia</h2>
+    <div class="row"><label for="glassOn">Desenfoque tipo vidrio<div class="hint" style="margin:2px 0 0">Apágalo si la tablet se pone lenta: queda vidrio translúcido sin desenfoque.</div></label><input type="checkbox" id="glassOn"></div>
+
+    <h2>Reloj</h2>
+    <div class="row"><label for="fmt">Formato de hora</label>
+      <select id="fmt"><option value="12">12 horas (a. m. / p. m.)</option><option value="24">24 horas</option></select></div>
+    <div class="row"><label for="showSec">Mostrar segundos</label><input type="checkbox" id="showSec"></div>
+
+    <h2>Modo noche</h2>
+    <div class="row"><label for="mode">Modo</label>
+      <select id="mode"><option value="auto">Automático por horario</option><option value="day">Siempre día</option><option value="night">Siempre noche</option></select></div>
+    <div class="row"><label for="nightStart">Empieza a las</label><input type="time" id="nightStart"></div>
+    <div class="row"><label for="nightEnd">Termina a las</label><input type="time" id="nightEnd"></div>
+    <div class="row"><label for="dimLevel">Atenuación extra de noche: <span id="dimVal"></span>%</label><input type="range" id="dimLevel" min="0" max="80" step="5"></div>
+    <div class="hint">De noche, toca la pantalla para ver el clima unos segundos.</div>
+
+    <h2>Alarma</h2>
+    <div class="row"><label for="alOn">Alarma activada</label><input type="checkbox" id="alOn"></div>
+    <div class="row"><label for="alTime">Hora</label><input type="time" id="alTime"></div>
+    <div class="row days" id="alDays"></div>
+    <div class="row"><label for="alSound">Sonido</label>
+      <select id="alSound"><option value="tone">Tono suave</option><option value="radio">Radio por internet</option></select></div>
+    <div class="row" style="display:block">
+      <label for="radioUrl">Enlace del stream de radio (mp3 o aac)</label>
+      <input type="url" id="radioUrl" placeholder="https://…">
+      <div class="hint">Se usa para la alarma con radio y para el comando "pon la radio". Si el stream falla, la alarma suena con el tono.</div>
+    </div>
+    <div class="row"><button id="testAlarm">Probar alarma</button><button id="testRadio">Probar radio</button></div>
+    <div class="hint">Para que la alarma suene, la tablet debe quedar conectada, con esta pantalla abierta y el volumen arriba. Deja también una alarma de respaldo en el celular.</div>
+
+    <h2>Fotos de fondo</h2>
+    <div class="row"><label for="photoOn">Mostrar fotos de día</label><input type="checkbox" id="photoOn"></div>
+    <div class="row"><label for="photoMin">Cambiar cada (minutos)</label><input type="number" id="photoMin" min="1" max="120" style="width:80px"></div>
+    <div class="hint">Copia tus fotos a la carpeta <b>fotos</b>, junto a este archivo, con los nombres 1.jpg, 2.jpg, 3.jpg… Fotos encontradas: <b id="photoCount">0</b>.</div>
+
+    <h2>Spotify</h2>
+    <div class="row"><label>Estado: <b id="spStatus"></b></label></div>
+    <div class="row" style="display:block">
+      <label for="spClientId">Client ID de tu app de Spotify</label>
+      <input type="text" id="spClientId" placeholder="Lo copias del panel de Spotify for Developers" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="row" style="display:block">
+      <label for="spRedirect">Redirect URI (cópialo tal cual en el panel de Spotify)</label>
+      <input type="text" id="spRedirect" readonly>
+    </div>
+    <div class="row"><button id="spConnect" class="primary">Conectar con Spotify</button><button id="spDisconnect">Desconectar</button></div>
+    <div class="hint" id="spHint">Muestra lo que suena en tu cuenta (por ejemplo en el Google Nest) y lo controla. El Nest debe estar sonando: inícialo con una rutina de Google Home o desde el celular.</div>
+
+    <h2>Voz</h2>
+    <div class="hint" id="voiceInfo"></div>
+  </div>
+  <div class="actions"><button id="closeSettings">Cancelar</button><button id="saveSettings" class="primary">Guardar</button></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ======================= Utilidades ======================= */
+function $(id) { return document.getElementById(id); }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function addClass(el, c) { if (!hasClass(el, c)) el.className = (el.className ? el.className + ' ' : '') + c; }
+function removeClass(el, c) { el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); }
+function hasClass(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') >= 0; }
+function toggleClass(el, c, on) { if (on) addClass(el, c); else removeClass(el, c); }
+function norm(t) {
+  t = (t || '').toLowerCase();
+  var from = 'áéíóúüñ', to = 'aeiouun';
+  for (var i = 0; i < from.length; i++) t = t.split(from.charAt(i)).join(to.charAt(i));
+  return t;
+}
+function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+function load(key) { try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+
+var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+var DIAS_CORTOS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/* ======================= Ajustes ======================= */
+var DEFAULTS = {
+  lat: 4.711, lon: -74.0721, city: 'Bogotá',
+  fmt: '12', showSec: false,
+  mode: 'auto', nightStart: '21:30', nightEnd: '06:00', dim: 30,
+  alOn: false, alTime: '06:00', alDays: [1, 2, 3, 4, 5], alSound: 'tone', radioUrl: '',
+  photoOn: true, photoMin: 2, glass: true
+};
+var S = load('relojNoche.ajustes') || {};
+for (var k in DEFAULTS) if (DEFAULTS.hasOwnProperty(k) && S[k] === undefined) S[k] = DEFAULTS[k];
+function saveSettings() { store('relojNoche.ajustes', S); }
+
+function minutesOf(hhmm) { var p = (hhmm || '0:0').split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+function fmtTime(h, m, withPeriod) {
+  if (S.fmt === '24') return pad(h) + ':' + pad(m);
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ':' + pad(m) + (withPeriod ? (h < 12 ? ' a. m.' : ' p. m.') : '');
+}
+function fmtHHMM(hhmm) { var p = hhmm.split(':'); return fmtTime(parseInt(p[0], 10), parseInt(p[1], 10), true); }
+
+/* ======================= Íconos ======================= */
+function svg(inner, extra) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '>' + inner + '</svg>';
+}
+var CLOUD = '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11.1 3.5 3.5 0 0 0 7 18z"/>';
+var CLOUD_UP = '<g transform="translate(0,-3)">' + CLOUD + '</g>';
+function sunRays(cx, cy, r1, r2) {
+  var s = '', a, i;
+  for (i = 0; i < 8; i++) {
+    a = i * Math.PI / 4;
+    s += '<line x1="' + (cx + r1 * Math.cos(a)).toFixed(2) + '" y1="' + (cy + r1 * Math.sin(a)).toFixed(2) +
+         '" x2="' + (cx + r2 * Math.cos(a)).toFixed(2) + '" y2="' + (cy + r2 * Math.sin(a)).toFixed(2) + '"/>';
+  }
+  return s;
+}
+var IC = {
+  sun: svg('<circle cx="12" cy="12" r="4"/>' + sunRays(12, 12, 6.5, 9)),
+  moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+  partDay: svg('<circle cx="8" cy="8" r="3"/>' + sunRays(8, 8, 4.6, 6.2) + '<g transform="translate(2,3)">' + CLOUD + '</g>'),
+  partNight: svg('<path d="M12 9.5A4.2 4.2 0 1 1 7 3.6a3.4 3.4 0 0 0 5 5.9z"/><g transform="translate(2,3)">' + CLOUD + '</g>'),
+  cloud: svg(CLOUD),
+  fog: svg('<line x1="4" y1="8" x2="20" y2="8"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="16" x2="20" y2="16"/><line x1="8" y1="20" x2="16" y2="20"/>'),
+  drizzle: svg(CLOUD_UP + '<line x1="8" y1="18" x2="8" y2="19"/><line x1="12" y1="19" x2="12" y2="20"/><line x1="16" y1="18" x2="16" y2="19"/>'),
+  rain: svg(CLOUD_UP + '<line x1="8" y1="17.5" x2="7" y2="21"/><line x1="12" y1="17.5" x2="11" y2="21"/><line x1="16" y1="17.5" x2="15" y2="21"/>'),
+  snow: svg(CLOUD_UP + '<circle cx="8" cy="19" r="0.7"/><circle cx="12" cy="20.5" r="0.7"/><circle cx="16" cy="19" r="0.7"/>'),
+  storm: svg(CLOUD_UP + '<polyline points="13 14 10 18.5 13 18.5 11 22.5"/>'),
+  sunrise: svg('<path d="M5 18a7 7 0 0 1 14 0"/><line x1="3" y1="21" x2="21" y2="21"/><polyline points="9 7 12 4 15 7"/><line x1="12" y1="4" x2="12" y2="11"/>'),
+  sunset: svg('<path d="M5 18a7 7 0 0 1 14 0"/><line x1="3" y1="21" x2="21" y2="21"/><polyline points="9 8 12 11 15 8"/><line x1="12" y1="4" x2="12" y2="11"/>'),
+  alarm: svg('<circle cx="12" cy="13" r="7"/><polyline points="12 9.5 12 13 14.5 14.5"/><line x1="4" y1="5" x2="7" y2="2.5"/><line x1="20" y1="5" x2="17" y2="2.5"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/><line x1="8.5" y1="21" x2="15.5" y2="21"/>'),
+  bat: svg('<rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/>'),
+  prev: svg('<polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/>'),
+  next: svg('<polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/>'),
+  play: svg('<polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/>'),
+  pause: svg('<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>'),
+  volDown: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="15" y1="12" x2="21" y2="12"/>'),
+  volUp: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="18" y1="9" x2="18" y2="15"/><line x1="15" y1="12" x2="21" y2="12"/>'),
+  note: svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>')
+};
+function iconFor(code, isDay) {
+  if (code === 0) return isDay ? IC.sun : IC.moon;
+  if (code === 1 || code === 2) return isDay ? IC.partDay : IC.partNight;
+  if (code === 3) return IC.cloud;
+  if (code === 45 || code === 48) return IC.fog;
+  if (code >= 51 && code <= 57) return IC.drizzle;
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return IC.rain;
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return IC.snow;
+  if (code >= 95) return IC.storm;
+  return IC.cloud;
+}
+var DESC = { 0: 'Despejado', 1: 'Mayormente despejado', 2: 'Parcialmente nublado', 3: 'Nublado', 45: 'Niebla', 48: 'Niebla con escarcha',
+  51: 'Llovizna ligera', 53: 'Llovizna', 55: 'Llovizna intensa', 56: 'Llovizna helada', 57: 'Llovizna helada',
+  61: 'Lluvia ligera', 63: 'Lluvia', 65: 'Lluvia fuerte', 66: 'Lluvia helada', 67: 'Lluvia helada',
+  71: 'Nieve ligera', 73: 'Nieve', 75: 'Nieve fuerte', 77: 'Granizo fino', 80: 'Chubascos ligeros', 81: 'Chubascos', 82: 'Chubascos fuertes',
+  85: 'Chubascos de nieve', 86: 'Chubascos de nieve', 95: 'Tormenta', 96: 'Tormenta con granizo', 99: 'Tormenta con granizo' };
+function descFor(code) { return DESC[code] || 'Nublado'; }
+
+$('gearBtn').innerHTML = IC.gear;
+var blurSupported = !!(window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(2px)') || CSS.supports('-webkit-backdrop-filter', 'blur(2px)')));
+function applyGlass() { toggleClass(document.body, 'blur', blurSupported && S.glass); }
+applyGlass();
+$('micBtn').innerHTML = IC.mic;
+
+/* ======================= Reloj ======================= */
+var lastMinuteKey = '';
+function tick() {
+  var now = new Date();
+  var h = now.getHours(), m = now.getMinutes();
+  $('hm').innerHTML = fmtTime(h, m, false);
+  $('ampm').innerHTML = S.fmt === '24' ? '' : (h < 12 ? 'a. m.' : 'p. m.');
+  $('ss').innerHTML = S.showSec ? pad(now.getSeconds()) : '';
+  var key = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate() + ' ' + h + ':' + m;
+  if (key !== lastMinuteKey) {
+    lastMinuteKey = key;
+    $('date').innerHTML = DIAS[now.getDay()] + ', ' + now.getDate() + ' de ' + MESES[now.getMonth()];
+    updateNight(now);
+    renderAlarmIndicator();
+    renderNightInfo();
+  }
+  checkAlarm(now);
+}
+
+/* ======================= Modo noche ======================= */
+var override = load('relojNoche.override'); // {night: bool, until: ms}
+var isNightNow = null;
+function inNightRange(now) {
+  var cur = now.getHours() * 60 + now.getMinutes();
+  var a = minutesOf(S.nightStart), b = minutesOf(S.nightEnd);
+  if (a === b) return false;
+  return a < b ? (cur >= a && cur < b) : (cur >= a || cur < b);
+}
+function nextOccurrence(hhmm, from) {
+  var d = new Date(from.getTime()), mm = minutesOf(hhmm);
+  d.setHours(Math.floor(mm / 60), mm % 60, 0, 0);
+  if (d.getTime() <= from.getTime()) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+function computeNight(now) {
+  if (override && now.getTime() < override.until) return override.night;
+  if (S.mode === 'day') return false;
+  if (S.mode === 'night') return true;
+  return inNightRange(now);
+}
+function setOverride(night) {
+  var now = new Date();
+  override = { night: night, until: nextOccurrence(night ? S.nightEnd : S.nightStart, now) };
+  store('relojNoche.override', override);
+  updateNight(now);
+}
+function updateNight(now) {
+  var n = computeNight(now || new Date());
+  if (n === isNightNow) return;
+  isNightNow = n;
+  toggleClass(document.body, 'night', n);
+  removeClass(document.body, 'peek');
+  $('dim').style.opacity = n ? (S.dim / 100) : 0;
+  if (window.fully && typeof fully.setScreenBrightness === 'function') {
+    try { fully.setScreenBrightness(n ? 3 : 140); } catch (e) {}
+  }
+  if (!n) showPhoto(true);
+}
+var peekTimer = null;
+document.addEventListener('click', function (ev) {
+  unlockAudio();
+  if (!isNightNow) return;
+  if (ev.target && ev.target.closest && (ev.target.closest('#micBtn') || ev.target.closest('#settings'))) return;
+  addClass(document.body, 'peek');
+  $('dim').style.opacity = 0;
+  if (spConnected()) spSchedule(200);
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(function () { removeClass(document.body, 'peek'); if (isNightNow) $('dim').style.opacity = S.dim / 100; }, 15000);
+}, true);
+
+/* ======================= Clima ======================= */
+var W = load('relojNoche.clima'); // {data, at}
+var weatherError = '';
+function getJSON(url, ok, fail) {
+  var x = new XMLHttpRequest();
+  try { x.open('GET', url, true); } catch (e) { fail('url'); return; }
+  x.timeout = 20000;
+  x.onload = function () {
+    if (x.status === 200) { try { ok(JSON.parse(x.responseText)); } catch (e) { fail('respuesta inválida'); } }
+    else fail('HTTP ' + x.status);
+  };
+  x.onerror = function () { fail('sin conexión'); };
+  x.ontimeout = function () { fail('tiempo agotado'); };
+  x.send();
+}
+// Intenta HTTPS y, si falla (certificados viejos de Android 6), HTTP.
+function getJSONFallback(path, ok, fail) {
+  getJSON('https://' + path, ok, function (e1) {
+    getJSON('http://' + path, ok, function () { fail(e1); });
+  });
+}
+function weatherPath() {
+  return 'api.open-meteo.com/v1/forecast?latitude=' + S.lat + '&longitude=' + S.lon +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
+    '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+    '&timezone=auto&forecast_days=4';
+}
+var weatherTimer = null;
+function refreshWeather() {
+  clearTimeout(weatherTimer);
+  getJSONFallback(weatherPath(), function (data) {
+    if (!data || !data.current || !data.daily || !data.hourly) { weatherError = 'datos incompletos'; weatherTimer = setTimeout(refreshWeather, 120000); renderWeather(); return; }
+    W = { data: data, at: Date.now(), lat: S.lat, lon: S.lon };
+    store('relojNoche.clima', W);
+    weatherError = '';
+    renderWeather();
+    weatherTimer = setTimeout(refreshWeather, 15 * 60000);
+  }, function (err) {
+    weatherError = err;
+    renderWeather();
+    weatherTimer = setTimeout(refreshWeather, 2 * 60000);
+  });
+}
+function hhmmFromIso(iso) { var t = (iso || '').split('T')[1] || '00:00'; return t.substr(0, 5); }
+function dateFromIso(iso) { var p = iso.split('T')[0].split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function r(n) { return Math.round(n); }
+
+function renderWeather() {
+  var st = '';
+  if (!W || !W.data || W.lat !== S.lat || W.lon !== S.lon) {
+    $('nowDesc').innerHTML = weatherError ? 'No se pudo cargar el clima (' + weatherError + ')' : 'Cargando clima…';
+    $('status').innerHTML = S.city;
+    renderNightInfo();
+    return;
+  }
+  var d = W.data, c = d.current, dl = d.daily, hr = d.hourly;
+  $('nowIcon').innerHTML = iconFor(c.weather_code, c.is_day === 1);
+  $('nowTemp').innerHTML = r(c.temperature_2m) + '°';
+  $('nowDesc').innerHTML = descFor(c.weather_code) + ' · se siente ' + r(c.apparent_temperature) + '°';
+  var rainToday = dl.precipitation_probability_max[0];
+  $('nowMeta').innerHTML = 'Máx ' + r(dl.temperature_2m_max[0]) + '° &nbsp;Mín ' + r(dl.temperature_2m_min[0]) + '°' +
+    (rainToday ? ' &nbsp;·&nbsp; Lluvia ' + rainToday + '%' : '');
+  $('sun').innerHTML = '<span>' + IC.sunrise + fmtHHMM(hhmmFromIso(dl.sunrise[0])) + '</span><span>' + IC.sunset + fmtHHMM(hhmmFromIso(dl.sunset[0])) + '</span>';
+
+  // Próximos 3 días
+  var html = '', i, dd;
+  for (i = 1; i <= 3 && i < dl.time.length; i++) {
+    dd = dateFromIso(dl.time[i]);
+    var name = i === 1 ? 'Mañana' : DIAS[dd.getDay()].charAt(0).toUpperCase() + DIAS[dd.getDay()].substr(1, 2);
+    html += '<div class="day"><span class="dn">' + name + '</span><span class="ico">' + iconFor(dl.weather_code[i], true) + '</span>' +
+      '<span class="rng"><span class="mx">' + r(dl.temperature_2m_max[i]) + '°</span><span class="mn">' + r(dl.temperature_2m_min[i]) + '°</span></span>' +
+      '<span class="rp">' + (dl.precipitation_probability_max[i] >= 20 ? dl.precipitation_probability_max[i] + '%' : '') + '</span></div>';
+  }
+  $('days').innerHTML = html;
+
+  // Próximas horas (desde la hora actual del lugar)
+  var curHour = (c.time || '').substr(0, 13), start = 0;
+  for (i = 0; i < hr.time.length; i++) { if (hr.time[i].substr(0, 13) === curHour) { start = i + 1; break; } }
+  html = '';
+  for (i = start; i < start + 6 && i < hr.time.length; i++) {
+    var hh = parseInt(hhmmFromIso(hr.time[i]).split(':')[0], 10);
+    var lbl = S.fmt === '24' ? pad(hh) + ':00' : ((hh % 12) || 12) + (hh < 12 ? ' a. m.' : ' p. m.');
+    var p = hr.precipitation_probability[i];
+    html += '<div class="hr"><div class="t">' + lbl + '</div><div class="ico">' + iconFor(hr.weather_code[i], hr.is_day[i] === 1) + '</div>' +
+      '<div>' + r(hr.temperature_2m[i]) + '°</div><div class="p">' + (p >= 20 ? p + '%' : '') + '</div></div>';
+  }
+  $('hours').innerHTML = html;
+
+  var mins = Math.round((Date.now() - W.at) / 60000);
+  st = S.city + ' · ' + (mins < 1 ? 'actualizado ahora' : 'hace ' + mins + ' min');
+  if (weatherError) st += ' · sin conexión (' + weatherError + ')';
+  $('status').innerHTML = st;
+  renderNightInfo();
+}
+setInterval(function () { if (W) renderWeather(); }, 60000);
+
+function renderNightInfo() {
+  var parts = [];
+  if (W && W.data && W.lat === S.lat && W.lon === S.lon) {
+    parts.push(r(W.data.current.temperature_2m) + '° ' + descFor(W.data.current.weather_code).toLowerCase());
+  }
+  if (S.alOn) parts.push(IC.alarm + ' ' + fmtHHMM(S.alTime));
+  if (typeof NP !== 'undefined' && NP && NP.playing && NP.title) {
+    var tt = NP.title.length > 28 ? NP.title.substr(0, 27) + '…' : NP.title;
+    parts.push(IC.note + ' ' + escapeHtml(tt));
+  }
+  $('nightinfo').innerHTML = parts.join(' &nbsp;·&nbsp; ');
+}
+
+/* ======================= Batería ======================= */
+if (navigator.getBattery) {
+  navigator.getBattery().then(function (b) {
+    function upd() { $('bat').innerHTML = IC.bat + Math.round(b.level * 100) + '%' + (b.charging ? ' ⚡' : ''); }
+    upd(); b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd);
+  })['catch'](function () {});
+}
+
+/* ======================= Fotos ======================= */
+var photos = [], photoIdx = -1, photoLayer = 0, photoTimer = null;
+function probePhotos(n, done) {
+  var img = new Image();
+  img.onload = function () { photos.push('fotos/' + n + '.jpg'); if (n < 500) probePhotos(n + 1, done); else done(); };
+  img.onerror = function () { done(); };
+  img.src = 'fotos/' + n + '.jpg';
+}
+function showPhoto(immediate) {
+  clearTimeout(photoTimer);
+  var use = S.photoOn && photos.length > 0 && !isNightNow;
+  toggleClass(document.body, 'hasPhotos', use);
+  if (!use) { removeClass($('bgA'), 'on'); removeClass($('bgB'), 'on'); return; }
+  photoIdx = (photoIdx + 1) % photos.length;
+  var url = photos[photoIdx];
+  var pre = new Image();
+  pre.onload = function () {
+    var a = photoLayer === 0 ? $('bgA') : $('bgB'), b = photoLayer === 0 ? $('bgB') : $('bgA');
+    a.style.backgroundImage = 'url("' + url + '")';
+    addClass(a, 'on'); removeClass(b, 'on');
+    photoLayer = 1 - photoLayer;
+  };
+  pre.src = url;
+  photoTimer = setTimeout(function () { showPhoto(false); }, Math.max(1, S.photoMin) * 60000);
+}
+
+/* ======================= Audio y alarma ======================= */
+var AC = window.AudioContext || window.webkitAudioContext;
+var actx = null, audioUnlocked = false;
+var radio = new Audio();
+radio.preload = 'none';
+function unlockAudio() {
+  if (audioUnlocked) return;
+  try {
+    if (AC && !actx) actx = new AC();
+    if (actx && actx.resume) actx.resume();
+    if (actx) { var b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start ? s.start(0) : s.noteOn(0); }
+  } catch (e) {}
+  try { radio.muted = true; var pr = radio.play(); if (pr && pr['catch']) pr['catch'](function () {}); radio.pause(); radio.muted = false; } catch (e) {}
+  audioUnlocked = true;
+  $('soundHint').style.display = 'none';
+}
+document.addEventListener('touchstart', unlockAudio, true);
+
+var toneTimer = null, toneGain = 0.06, rampTimer = null, ringing = false, ringStartedAt = 0;
+var snoozeUntil = load('relojNoche.snooze') || 0;
+var lastFired = load('relojNoche.lastFired') || '';
+function chime() {
+  if (!actx) return;
+  var t = actx.currentTime;
+  var notes = [659.25, 880, 1046.5];
+  for (var i = 0; i < notes.length; i++) {
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = notes[i];
+    var st = t + i * 0.22;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(toneGain, st + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, st + 1.6);
+    o.connect(g); g.connect(actx.destination);
+    o.start(st); o.stop(st + 1.7);
+  }
+}
+function startTone() {
+  if (AC && !actx) { try { actx = new AC(); } catch (e) {} }
+  if (actx && actx.resume) actx.resume();
+  toneGain = 0.06;
+  chime();
+  toneTimer = setInterval(function () { toneGain = Math.min(0.7, toneGain * 1.12); chime(); }, 2200);
+}
+function stopTone() { clearInterval(toneTimer); toneTimer = null; }
+
+var radioSleepTimer = null;
+function playRadio(volumeRamp, onFail) {
+  if (!S.radioUrl) { if (onFail) onFail(); return false; }
+  clearInterval(rampTimer);
+  radio.src = S.radioUrl;
+  radio.volume = volumeRamp ? 0.15 : 1;
+  var failed = false;
+  function fail() { if (failed) return; failed = true; stopRadio(); if (onFail) onFail(); }
+  radio.onerror = fail;
+  var pr = radio.play();
+  if (pr && pr['catch']) pr['catch'](fail);
+  var startedCheck = setTimeout(function () { if (radio.paused || radio.readyState < 2) fail(); }, 12000);
+  radio.onplaying = function () { clearTimeout(startedCheck); };
+  if (volumeRamp) rampTimer = setInterval(function () { radio.volume = Math.min(1, radio.volume + 0.05); if (radio.volume >= 1) clearInterval(rampTimer); }, 4000);
+  return true;
+}
+function stopRadio() {
+  clearInterval(rampTimer); clearTimeout(radioSleepTimer);
+  try { radio.pause(); radio.removeAttribute('src'); radio.load(); } catch (e) {}
+}
+
+function ring() {
+  if (ringing) return;
+  ringing = true; ringStartedAt = Date.now();
+  removeClass(document.body, 'peek');
+  $('alarmClock').innerHTML = fmtTime(new Date().getHours(), new Date().getMinutes(), false);
+  $('alarmScreen').style.display = 'block';
+  $('dim').style.opacity = 0;
+  if (window.fully) { try { fully.turnScreenOn(); fully.setScreenBrightness(180); } catch (e) {} }
+  if (S.alSound === 'radio' && S.radioUrl) playRadio(true, function () { if (ringing) startTone(); });
+  else startTone();
+}
+function stopRinging() {
+  ringing = false;
+  stopTone(); stopRadio();
+  $('alarmScreen').style.display = 'none';
+  isNightNow = null; updateNight(new Date());
+}
+function snooze() {
+  stopRinging();
+  snoozeUntil = Date.now() + 9 * 60000;
+  store('relojNoche.snooze', snoozeUntil);
+  toast('Alarma pospuesta hasta las ' + fmtTime(new Date(snoozeUntil).getHours(), new Date(snoozeUntil).getMinutes(), true));
+}
+function stopAlarm() {
+  stopRinging();
+  snoozeUntil = 0; store('relojNoche.snooze', 0);
+}
+$('snoozeBtn').onclick = function (e) { e.stopPropagation(); snooze(); };
+$('stopBtn').onclick = function (e) { e.stopPropagation(); stopAlarm(); };
+
+function checkAlarm(now) {
+  if (ringing) {
+    if (now.getTime() - ringStartedAt > 15 * 60000) stopAlarm(); // se apaga sola a los 15 min
+    $('alarmClock').innerHTML = fmtTime(now.getHours(), now.getMinutes(), false);
+    return;
+  }
+  if (snoozeUntil && now.getTime() >= snoozeUntil) {
+    snoozeUntil = 0; store('relojNoche.snooze', 0); ring(); return;
+  }
+  if (!S.alOn) return;
+  var hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  if (hhmm !== S.alTime) return;
+  if (S.alDays.length && S.alDays.indexOf(now.getDay()) < 0) return;
+  var key = now.toDateString() + ' ' + hhmm;
+  if (key === lastFired) return;
+  lastFired = key; store('relojNoche.lastFired', key);
+  ring();
+}
+function renderAlarmIndicator() {
+  $('alarmInd').innerHTML = S.alOn ? IC.alarm + fmtHHMM(S.alTime) + daysLabel() : '';
+}
+function daysLabel() {
+  var d = S.alDays.slice().sort().join(',');
+  if (!S.alDays.length || d === '0,1,2,3,4,5,6') return ' · todos los días';
+  if (d === '1,2,3,4,5') return ' · lun a vie';
+  if (d === '0,6') return ' · fines de semana';
+  var out = [], order = [1, 2, 3, 4, 5, 6, 0];
+  for (var i = 0; i < order.length; i++) if (S.alDays.indexOf(order[i]) >= 0) out.push(DIAS_CORTOS[order[i]]);
+  return ' · ' + out.join(' ');
+}
+$('alarmInd').onclick = function (e) { e.stopPropagation(); openSettings(); };
+
+/* ======================= Toast ======================= */
+var toastTimer = null;
+function toast(msg) {
+  $('toast').innerHTML = msg; $('toast').style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').style.display = 'none'; }, 4000);
+}
+
+/* ======================= Voz ======================= */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var synth = window.speechSynthesis;
+var esVoice = null;
+function pickVoice() {
+  if (!synth || !synth.getVoices) return;
+  var vs = synth.getVoices(), best = null;
+  for (var i = 0; i < vs.length; i++) {
+    var l = (vs[i].lang || '').toLowerCase().replace('_', '-');
+    if (l === 'es-co' || l === 'es-us' || l === 'es-mx') { best = vs[i]; break; }
+    if (!best && l.indexOf('es') === 0) best = vs[i];
+  }
+  esVoice = best;
+}
+if (synth) { pickVoice(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = pickVoice; }
+function say(text) {
+  $('voiceBox').innerHTML = text; $('voiceBox').style.display = 'block';
+  clearTimeout(say.t); say.t = setTimeout(function () { $('voiceBox').style.display = 'none'; }, 7000);
+  if (!synth || !window.SpeechSynthesisUtterance) return;
+  try {
+    synth.cancel();
+    var u = new SpeechSynthesisUtterance(text.replace(/°/g, ' grados'));
+    u.lang = esVoice ? esVoice.lang : 'es-ES'; if (esVoice) u.voice = esVoice;
+    synth.speak(u);
+  } catch (e) {}
+}
+
+var NUM = { una: 1, uno: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+  trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veinticinco: 25,
+  treinta: 30, cuarenta: 40, cincuenta: 50, cuarto: 15, media: 30 };
+function numWord(w) { if (/^\d+$/.test(w)) return parseInt(w, 10); return NUM.hasOwnProperty(w) ? NUM[w] : null; }
+
+// Devuelve {h, m} o null a partir de frases como "6:30", "a las seis y media de la mañana", "7 menos cuarto", "a las 10 de la noche".
+function parseTime(t) {
+  var h = null, m = 0, mm;
+  mm = t.match(/(\d{1,2})\s*[:.h]\s*(\d{2})/);
+  if (mm) { h = parseInt(mm[1], 10); m = parseInt(mm[2], 10); }
+  else {
+    // Busca la primera coincidencia cuyo número sea válido ("pon la alarma a las…" no debe tomar "la alarma").
+    var re = /(?:a las|a la|para las|las|la)\s+(\w+)(?:\s+(y|menos)\s+(\w+))?/g, cand;
+    mm = null;
+    while ((cand = re.exec(t)) !== null) { if (numWord(cand[1]) !== null) { mm = cand; break; } }
+    if (!mm) mm = t.match(/\b(\d{1,2})\b(?:\s+(y|menos)\s+(\w+))?/);
+    if (!mm) return null;
+    h = numWord(mm[1]);
+    if (h === null) return null;
+    if (mm[2] && mm[3] !== undefined) {
+      var mv = numWord(mm[3]);
+      if (mv !== null) {
+        if (mm[2] === 'y') m = mv;
+        else { m = 60 - mv; h = h - 1; if (h < 0) h = 23; }
+      }
+    }
+  }
+  if (h > 23 || m > 59) return null;
+  var pm = /(de la tarde|de la noche|\bp\.?\s?m\b|\bpm\b)/.test(t);
+  var am = /(de la manana|de la madrugada|\ba\.?\s?m\b|\bam\b)/.test(t);
+  if (pm && h < 12) h += 12;
+  if (am && h === 12) h = 0;
+  if (/de la noche/.test(t) && h === 24) h = 0;
+  return { h: h, m: m };
+}
+function parseMinutes(t) {
+  var mm = t.match(/(\d+|\w+)\s+(minutos|minuto|hora|horas)/);
+  if (!mm) return null;
+  var n = numWord(mm[1]); if (mm[1] === 'media') n = 30;
+  if (n === null) return null;
+  return /hora/.test(mm[2]) ? (mm[1] === 'media' ? 30 : n * 60) : n;
+}
+
+function speakWeather(tomorrow) {
+  if (!W || !W.data) { say('Todavía no tengo datos del clima.'); return; }
+  var d = W.data, dl = d.daily;
+  if (tomorrow) {
+    say('Mañana en ' + S.city + ': ' + descFor(dl.weather_code[1]).toLowerCase() + ', máxima de ' + r(dl.temperature_2m_max[1]) +
+      '° y mínima de ' + r(dl.temperature_2m_min[1]) + '°' +
+      (dl.precipitation_probability_max[1] ? ', con ' + dl.precipitation_probability_max[1] + '% de probabilidad de lluvia.' : '.'));
+  } else {
+    say('Ahora en ' + S.city + ' hace ' + r(d.current.temperature_2m) + '°, ' + descFor(d.current.weather_code).toLowerCase() +
+      '. Hoy la máxima es de ' + r(dl.temperature_2m_max[0]) + '° y la mínima de ' + r(dl.temperature_2m_min[0]) + '°' +
+      (dl.precipitation_probability_max[0] ? ', con ' + dl.precipitation_probability_max[0] + '% de probabilidad de lluvia.' : '.'));
+  }
+}
+
+function handleCommand(raw) {
+  var t = norm(raw);
+  if (ringing) {
+    if (/pospon|posponer|mas tarde|minutos mas|un rato/.test(t)) { snooze(); say('Listo, te despierto en 9 minutos.'); return; }
+    if (/apaga|para|deten|detener|ya|listo|despierto/.test(t)) { stopAlarm(); say('Alarma apagada. Buenos días.'); return; }
+  }
+  if (/alarma|despiertame|despertador/.test(t)) {
+    if (/(quita|apaga|desactiva|cancela|elimina|borra)/.test(t)) {
+      S.alOn = false; snoozeUntil = 0; store('relojNoche.snooze', 0); saveSettings(); renderAlarmIndicator(); renderNightInfo();
+      say('Alarma desactivada.'); return;
+    }
+    if (/(a que hora|cual|cuando|tengo)/.test(t) && !/(pon|ponme|programa|activa|cambia|despiertame)/.test(t)) {
+      say(S.alOn ? 'La alarma está a las ' + fmtHHMM(S.alTime) + daysLabel().replace(' · ', ', ') + '.' : 'No tienes alarma activada.'); return;
+    }
+    var tm = parseTime(t);
+    if (tm) {
+      S.alTime = pad(tm.h) + ':' + pad(tm.m); S.alOn = true;
+      if (/todos los dias/.test(t)) S.alDays = [0, 1, 2, 3, 4, 5, 6];
+      else if (/entre semana|lunes a viernes/.test(t)) S.alDays = [1, 2, 3, 4, 5];
+      saveSettings(); renderAlarmIndicator(); renderNightInfo();
+      say('Listo, alarma a las ' + fmtTime(tm.h, tm.m, true) + daysLabel().replace(' · ', ', ') + '.'); return;
+    }
+    if (/(activa|enciende|prende)/.test(t)) { S.alOn = true; saveSettings(); renderAlarmIndicator(); renderNightInfo(); say('Alarma activada a las ' + fmtHHMM(S.alTime) + '.'); return; }
+    say('¿A qué hora pongo la alarma? Por ejemplo: pon la alarma a las seis y media.'); return;
+  }
+  if (spVoice(t)) return;
+  if (/(apaga|quita|para|deten).*(radio|musica)|(radio|musica).*(apaga|para)/.test(t)) { stopRadio(); say('Radio apagada.'); return; }
+  if (/(pon|enciende|prende|reproduce|activa).*(radio|musica)|^radio/.test(t)) {
+    if (!S.radioUrl) { say('Primero agrega el enlace de una emisora en los ajustes.'); return; }
+    var mins = parseMinutes(t);
+    playRadio(false, function () { say('No pude conectar con la emisora.'); });
+    if (mins) { clearTimeout(radioSleepTimer); radioSleepTimer = setTimeout(stopRadio, mins * 60000); say('Pongo la radio por ' + mins + ' minutos.'); }
+    else say('Pongo la radio.');
+    return;
+  }
+  if (/(clima|tiempo|temperatura|llover|lluvia|frio|calor)/.test(t)) { speakWeather(/manana/.test(t)); return; }
+  if (/(que hora|la hora)/.test(t)) { var n = new Date(); say('Son las ' + fmtTime(n.getHours(), n.getMinutes(), true) + '.'); return; }
+  if (/(buenas noches|modo noche|apaga la pantalla|a dormir)/.test(t)) { setOverride(true); say('Buenas noches.' + (S.alOn ? ' La alarma está a las ' + fmtHHMM(S.alTime) + '.' : '')); return; }
+  if (/(buenos dias|modo dia|despierta|enciende la pantalla)/.test(t)) { setOverride(false); speakWeather(false); return; }
+  if (/(que dia|fecha)/.test(t)) { var d2 = new Date(); say('Hoy es ' + DIAS[d2.getDay()] + ' ' + d2.getDate() + ' de ' + MESES[d2.getMonth()] + '.'); return; }
+  say('No entendí "' + raw + '". Puedes decir: pon la alarma a las 6, ¿cómo está el clima?, buenas noches o pon la radio.');
+}
+
+var rec = null, listening = false;
+if (SR) {
+  addClass(document.body, 'hasMic');
+  $('voiceInfo').innerHTML = 'Toca el micrófono y di, por ejemplo: "pon la alarma a las seis y media", "¿qué clima hace mañana?", "buenas noches", "pon la radio por 30 minutos", "posponer" o "apagar". Con Spotify conectado: "pausa", "siguiente canción", "sube el volumen", "volumen al 30" o "¿qué canción es esta?".';
+  $('micBtn').onclick = function (e) {
+    e.stopPropagation(); unlockAudio();
+    if (listening) { try { rec.abort(); } catch (er) {} return; }
+    rec = new SR();
+    rec.lang = 'es-CO'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+    var finalText = '';
+    rec.onstart = function () { listening = true; addClass($('micBtn'), 'listening'); $('voiceBox').innerHTML = 'Te escucho…'; $('voiceBox').style.display = 'block'; };
+    rec.onresult = function (ev) {
+      var txt = '', fin = false;
+      for (var i = ev.resultIndex; i < ev.results.length; i++) { txt += ev.results[i][0].transcript; if (ev.results[i].isFinal) fin = true; }
+      $('voiceBox').innerHTML = '“' + txt + '”';
+      if (fin) finalText = txt;
+    };
+    rec.onerror = function (ev) {
+      var m = { 'not-allowed': 'Necesito permiso para usar el micrófono.', 'no-speech': 'No te escuché.', 'network': 'El reconocimiento de voz necesita internet.' };
+      say(m[ev.error] || 'Error de voz: ' + ev.error);
+    };
+    rec.onend = function () { listening = false; removeClass($('micBtn'), 'listening'); if (finalText) handleCommand(finalText); else if ($('voiceBox').innerHTML === 'Te escucho…') $('voiceBox').style.display = 'none'; };
+    try { rec.start(); } catch (er) { say('No pude iniciar el micrófono.'); }
+  };
+} else {
+  $('voiceInfo').innerHTML = 'Este navegador no tiene reconocimiento de voz. Para usar comandos de voz, abre este archivo en Google Chrome.';
+}
+
+/* ======================= Spotify ======================= */
+// Flujo Authorization Code + PKCE (sin client secret). Los tokens quedan solo en esta tablet.
+var SP_SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
+var SP = load('relojNoche.spotify') || {}; // {access, refresh, exp}
+var NP = null; // estado de reproducción actual
+var spPollTimer = null, spBusy = false;
+if (S.spClientId === undefined) S.spClientId = '';
+
+function spConnected() { return !!(SP && SP.refresh && S.spClientId); }
+function redirectUri() { return location.protocol + '//' + location.host + location.pathname.replace(/index\.html$/, ''); }
+function b64url(bytes) {
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function randomStr(n) { var a = new Uint8Array(n); window.crypto.getRandomValues(a); return b64url(a); }
+function asciiBytes(s) { var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function formBody(o) { var p = []; for (var k in o) if (o.hasOwnProperty(k)) p.push(encodeURIComponent(k) + '=' + encodeURIComponent(o[k])); return p.join('&'); }
+
+function spLogin() {
+  if (!S.spClientId) { toast('Escribe primero el Client ID'); return; }
+  if (location.protocol !== 'https:') { toast('Spotify solo funciona con la app publicada en https (GitHub Pages)'); return; }
+  var subtle = window.crypto && (window.crypto.subtle || window.crypto.webkitSubtle);
+  if (!subtle) { toast('Este navegador no soporta el inicio de sesión seguro de Spotify'); return; }
+  var verifier = randomStr(64), state = randomStr(16);
+  store('relojNoche.spPkce', { v: verifier, s: state });
+  subtle.digest('SHA-256', asciiBytes(verifier)).then(function (h) {
+    location.href = 'https://accounts.spotify.com/authorize?' + formBody({
+      response_type: 'code', client_id: S.spClientId, scope: SP_SCOPES, redirect_uri: redirectUri(),
+      code_challenge_method: 'S256', code_challenge: b64url(new Uint8Array(h)), state: state
+    });
+  })['catch'](function () { toast('No se pudo iniciar sesión con Spotify'); });
+}
+
+function spTokenRequest(params, ok, fail) {
+  var x = new XMLHttpRequest();
+  x.open('POST', 'https://accounts.spotify.com/api/token', true);
+  x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  x.timeout = 20000;
+  x.onload = function () {
+    var d = null; try { d = JSON.parse(x.responseText); } catch (e) {}
+    if (x.status === 200 && d && d.access_token) {
+      SP.access = d.access_token;
+      if (d.refresh_token) SP.refresh = d.refresh_token;
+      SP.exp = Date.now() + (d.expires_in || 3600) * 1000 - 60000;
+      store('relojNoche.spotify', SP);
+      ok();
+    } else fail(x.status, d && (d.error_description || d.error));
+  };
+  x.onerror = x.ontimeout = function () { fail(0, 'sin conexión'); };
+  x.send(formBody(params));
+}
+
+// Al volver de Spotify con ?code=… en la dirección
+function spHandleRedirect() {
+  var q = location.search;
+  if (!q || (q.indexOf('code=') < 0 && q.indexOf('error=') < 0)) return;
+  var params = {};
+  q.substr(1).split('&').forEach(function (kv) { var p = kv.split('='); params[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
+  var pk = load('relojNoche.spPkce') || {};
+  try { history.replaceState(null, '', redirectUri()); } catch (e) {}
+  store('relojNoche.spPkce', null);
+  if (params.error) { toast('Spotify: acceso cancelado (' + escapeHtml(params.error) + ')'); return; }
+  if (!pk.v || params.state !== pk.s) { toast('Inicio de sesión de Spotify inválido, intenta de nuevo'); return; }
+  spTokenRequest({ grant_type: 'authorization_code', code: params.code, redirect_uri: redirectUri(), client_id: S.spClientId, code_verifier: pk.v },
+    function () { toast('Spotify conectado'); spSchedule(500); },
+    function (st, msg) { toast('No se pudo conectar Spotify (' + escapeHtml(msg || st) + ')'); });
+}
+
+function spWithToken(cb) {
+  if (!spConnected()) { cb(null); return; }
+  if (SP.access && Date.now() < SP.exp) { cb(SP.access); return; }
+  spTokenRequest({ grant_type: 'refresh_token', refresh_token: SP.refresh, client_id: S.spClientId },
+    function () { cb(SP.access); },
+    function (st) {
+      if (st === 400 || st === 401) { SP = {}; store('relojNoche.spotify', SP); setNp(null); toast('La sesión de Spotify expiró: vuelve a conectar en Ajustes'); }
+      cb(null);
+    });
+}
+
+// Llamada a la Web API; reintenta una vez si el token venció.
+function spApi(method, path, ok, fail, retried) {
+  spWithToken(function (tok) {
+    if (!tok) { if (fail) fail(0, 'desconectado'); return; }
+    var x = new XMLHttpRequest();
+    x.open(method, 'https://api.spotify.com/v1' + path, true);
+    x.setRequestHeader('Authorization', 'Bearer ' + tok);
+    x.timeout = 15000;
+    x.onload = function () {
+      if (x.status === 401 && !retried) { SP.exp = 0; spApi(method, path, ok, fail, true); return; }
+      if (x.status >= 200 && x.status < 300) {
+        var d = null; if (x.responseText) { try { d = JSON.parse(x.responseText); } catch (e) {} }
+        if (ok) ok(d);
+      } else {
+        var reason = ''; try { reason = JSON.parse(x.responseText).error.reason || ''; } catch (e) {}
+        if (fail) fail(x.status, reason);
+      }
+    };
+    x.onerror = x.ontimeout = function () { if (fail) fail(0, 'sin conexión'); };
+    if (method === 'GET') x.send(); else { x.setRequestHeader('Content-Type', 'application/json'); x.send(); }
+  });
+}
+
+function pickImage(imgs) {
+  if (!imgs || !imgs.length) return '';
+  var best = imgs[0];
+  for (var i = 0; i < imgs.length; i++) if ((imgs[i].width || 0) >= 160) best = imgs[i];
+  return best.url;
+}
+function setNp(d) {
+  if (!d || !d.item) {
+    NP = d && d.device ? { playing: false, title: '', device: d.device } : null;
+    removeClass(document.body, 'hasNp');
+    renderNightInfo();
+    return;
+  }
+  var it = d.item, ep = it.type === 'episode';
+  NP = {
+    playing: !!d.is_playing,
+    title: it.name || '',
+    artist: ep ? (it.show && it.show.name) || '' : (it.artists || []).map(function (a) { return a.name; }).join(', '),
+    art: pickImage(ep ? it.images || (it.show && it.show.images) : it.album && it.album.images),
+    device: d.device || null
+  };
+  $('npTitle').innerHTML = escapeHtml(NP.title);
+  $('npArtist').innerHTML = escapeHtml(NP.artist);
+  var dev = NP.device ? NP.device.name + (NP.device.volume_percent !== null && NP.device.volume_percent !== undefined ? ' · vol. ' + NP.device.volume_percent + '%' : '') : '';
+  $('npDev').innerHTML = escapeHtml((NP.playing ? '' : 'En pausa · ') + dev);
+  var bg = NP.art ? 'url("' + NP.art + '")' : 'none';
+  if ($('npArt').getAttribute('data-bg') !== bg) { $('npArt').style.backgroundImage = bg; $('npArt').setAttribute('data-bg', bg); }
+  $('npPlay').innerHTML = NP.playing ? IC.pause : IC.play;
+  addClass(document.body, 'hasNp');
+  renderNightInfo();
+}
+
+function spPoll() {
+  if (!spConnected()) { setNp(null); return; }
+  spApi('GET', '/me/player?additional_types=episode', function (d) { setNp(d); spSchedule(); }, function () { spSchedule(15000); });
+}
+function spSchedule(ms) {
+  clearTimeout(spPollTimer);
+  if (!spConnected()) return;
+  var quiet = isNightNow && !hasClass(document.body, 'peek');
+  spPollTimer = setTimeout(spPoll, ms !== undefined ? ms : (quiet ? 20000 : 5000));
+}
+
+function spError(st, reason) {
+  if (st === 404 || reason === 'NO_ACTIVE_DEVICE') toast('No hay nada sonando en Spotify ahora');
+  else if (st === 403) toast('Spotify no permitió esa acción' + (reason ? ' (' + escapeHtml(reason) + ')' : ''));
+  else if (st === 0) toast('Sin conexión con Spotify');
+  else toast('Error de Spotify (' + st + ')');
+}
+function spAction(method, path, after) {
+  spApi(method, path, function () { if (after) after(); spSchedule(700); }, spError);
+}
+function spPlayPause(forcePlay) {
+  var play = forcePlay !== undefined ? forcePlay : !(NP && NP.playing);
+  if (NP) { NP.playing = play; $('npPlay').innerHTML = play ? IC.pause : IC.play; }
+  spAction('PUT', play ? '/me/player/play' : '/me/player/pause');
+}
+function spVolume(delta, absolute) {
+  var cur = NP && NP.device && NP.device.volume_percent !== null && NP.device.volume_percent !== undefined ? NP.device.volume_percent : 50;
+  if (NP && NP.device && NP.device.supports_volume === false) { toast('Ese parlante no permite cambiar el volumen desde aquí'); return; }
+  var v = absolute !== undefined ? absolute : cur + delta;
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  if (NP && NP.device) NP.device.volume_percent = v;
+  spAction('PUT', '/me/player/volume?volume_percent=' + v);
+  return v;
+}
+function npBtn(id, fn) { $(id).onclick = function (e) { e.stopPropagation(); fn(); }; }
+$('npPrev').innerHTML = IC.prev; $('npNext').innerHTML = IC.next; $('npPlay').innerHTML = IC.play;
+$('npVolDown').innerHTML = IC.volDown; $('npVolUp').innerHTML = IC.volUp;
+npBtn('npPrev', function () { spAction('POST', '/me/player/previous'); });
+npBtn('npNext', function () { spAction('POST', '/me/player/next'); });
+npBtn('npPlay', function () { spPlayPause(); });
+npBtn('npVolDown', function () { spVolume(-10); });
+npBtn('npVolUp', function () { spVolume(10); });
+
+// Comandos de voz de Spotify. Devuelve true si atendió la orden.
+function spVoice(t) {
+  if (!spConnected()) return false;
+  if (/(siguiente|salta|otra cancion|cambia(la)? de cancion|la que sigue)/.test(t)) { spAction('POST', '/me/player/next'); say('Siguiente canción.'); return true; }
+  if (/(anterior|la de antes|cancion pasada)/.test(t)) { spAction('POST', '/me/player/previous'); say('Canción anterior.'); return true; }
+  var mv = t.match(/volumen (?:al|en|a) (\d{1,3})/);
+  if (mv) { var v = spVolume(0, parseInt(mv[1], 10)); if (v !== undefined) say('Volumen al ' + v + '%.'); return true; }
+  if (/(sube|subele|subir|mas fuerte|mas duro)/.test(t) && /(volumen|musica|fuerte|duro)/.test(t)) { var v1 = spVolume(15); if (v1 !== undefined) say('Volumen al ' + v1 + '%.'); return true; }
+  if (/(baja|bajale|bajar|mas bajo|mas suave|mas pasito)/.test(t) && /(volumen|musica|bajo|suave|pasito)/.test(t)) { var v2 = spVolume(-15); if (v2 !== undefined) say('Volumen al ' + v2 + '%.'); return true; }
+  if (/(que cancion|que suena|que esta sonando|quien canta|como se llama esta)/.test(t)) {
+    if (NP && NP.title) say('Suena ' + NP.title + (NP.artist ? ', de ' + NP.artist : '') + '.'); else say('No está sonando nada en Spotify.');
+    return true;
+  }
+  if (/(pausa|pausar)/.test(t) || (/(para|deten|apaga|quita)/.test(t) && /(musica|cancion|spotify)/.test(t))) { stopRadio(); spPlayPause(false); say('Música en pausa.'); return true; }
+  if (/(reanuda|reanudar|continua|sigue la musica|dale play|play)/.test(t) || (/(pon|reproduce|enciende|prende)/.test(t) && /(musica|spotify)/.test(t) && !/radio/.test(t))) {
+    spPlayPause(true); say('Reanudo la música.'); return true;
+  }
+  return false;
+}
+
+function renderSpSettings() {
+  $('spClientId').value = S.spClientId || '';
+  $('spRedirect').value = redirectUri();
+  $('spStatus').innerHTML = spConnected() ? 'Conectado' : 'No conectado';
+  if (location.protocol !== 'https:') $('spStatus').innerHTML += ' (necesita la app publicada en https)';
+}
+$('spConnect').onclick = function () {
+  S.spClientId = $('spClientId').value.replace(/^\s+|\s+$/g, '');
+  saveSettings();
+  spLogin();
+};
+$('spDisconnect').onclick = function () {
+  SP = {}; store('relojNoche.spotify', SP); clearTimeout(spPollTimer); setNp(null); renderSpSettings(); toast('Spotify desconectado');
+};
+$('spRedirect').onclick = function () { this.select(); };
+
+/* ======================= Pantalla de ajustes ======================= */
+var pendingCity = null;
+function buildDays() {
+  var order = [1, 2, 3, 4, 5, 6, 0], html = '';
+  for (var i = 0; i < order.length; i++) {
+    html += '<label><input type="checkbox" data-d="' + order[i] + '"> ' + DIAS[order[i]].substr(0, 3) + '</label>';
+  }
+  $('alDays').innerHTML = html;
+}
+buildDays();
+function openSettings() {
+  pendingCity = null;
+  $('cityName').innerHTML = S.city; $('cityResults').innerHTML = ''; $('citySearch').value = '';
+  $('fmt').value = S.fmt; $('showSec').checked = S.showSec;
+  $('mode').value = S.mode; $('nightStart').value = S.nightStart; $('nightEnd').value = S.nightEnd;
+  $('dimLevel').value = S.dim; $('dimVal').innerHTML = S.dim;
+  $('alOn').checked = S.alOn; $('alTime').value = S.alTime; $('alSound').value = S.alSound; $('radioUrl').value = S.radioUrl;
+  var cbs = $('alDays').getElementsByTagName('input');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = S.alDays.indexOf(parseInt(cbs[i].getAttribute('data-d'), 10)) >= 0;
+  $('photoOn').checked = S.photoOn; $('photoMin').value = S.photoMin; $('photoCount').innerHTML = photos.length;
+  renderSpSettings();
+  $('glassOn').checked = S.glass;
+  $('settings').style.display = 'block';
+}
+function closeSettings() { $('settings').style.display = 'none'; stopTone(); stopRadio(); }
+$('gearBtn').onclick = function (e) { e.stopPropagation(); openSettings(); };
+$('closeSettings').onclick = closeSettings;
+$('dimLevel').oninput = function () { $('dimVal').innerHTML = this.value; };
+$('saveSettings').onclick = function () {
+  var oldLoc = S.lat + ',' + S.lon;
+  if (pendingCity) { S.lat = pendingCity.lat; S.lon = pendingCity.lon; S.city = pendingCity.name; }
+  S.fmt = $('fmt').value; S.showSec = $('showSec').checked;
+  S.mode = $('mode').value; S.nightStart = $('nightStart').value || S.nightStart; S.nightEnd = $('nightEnd').value || S.nightEnd;
+  S.dim = parseInt($('dimLevel').value, 10) || 0;
+  S.alOn = $('alOn').checked; S.alTime = $('alTime').value || S.alTime; S.alSound = $('alSound').value; S.radioUrl = $('radioUrl').value.replace(/^\s+|\s+$/g, '');
+  var cbs = $('alDays').getElementsByTagName('input'), days = [];
+  for (var i = 0; i < cbs.length; i++) if (cbs[i].checked) days.push(parseInt(cbs[i].getAttribute('data-d'), 10));
+  S.alDays = days;
+  S.photoOn = $('photoOn').checked; S.photoMin = Math.max(1, parseInt($('photoMin').value, 10) || 2);
+  S.spClientId = $('spClientId').value.replace(/^\s+|\s+$/g, '');
+  S.glass = $('glassOn').checked;
+  saveSettings();
+  applyGlass();
+  spSchedule(300);
+  override = null; store('relojNoche.override', null);
+  closeSettings();
+  lastMinuteKey = ''; isNightNow = null; tick();
+  showPhoto(true);
+  if (oldLoc !== S.lat + ',' + S.lon) { W = null; renderWeather(); refreshWeather(); } else renderWeather();
+  toast('Ajustes guardados');
+};
+$('citySearchBtn').onclick = function () {
+  var q = $('citySearch').value.replace(/^\s+|\s+$/g, '');
+  if (!q) return;
+  $('cityResults').innerHTML = '<div>Buscando…</div>';
+  getJSONFallback('geocoding-api.open-meteo.com/v1/search?count=6&language=es&name=' + encodeURIComponent(q), function (d) {
+    var res = d.results || [], html = '';
+    if (!res.length) { $('cityResults').innerHTML = '<div>No encontré esa ciudad.</div>'; return; }
+    for (var i = 0; i < res.length; i++) {
+      html += '<div data-i="' + i + '">' + res[i].name + (res[i].admin1 ? ', ' + res[i].admin1 : '') + (res[i].country ? ' (' + res[i].country + ')' : '') + '</div>';
+    }
+    $('cityResults').innerHTML = html;
+    var items = $('cityResults').getElementsByTagName('div');
+    for (var j = 0; j < items.length; j++) {
+      items[j].onclick = function () {
+        var it = res[parseInt(this.getAttribute('data-i'), 10)];
+        pendingCity = { lat: Math.round(it.latitude * 1000) / 1000, lon: Math.round(it.longitude * 1000) / 1000, name: it.name };
+        $('cityName').innerHTML = it.name + ' (se aplica al guardar)';
+        $('cityResults').innerHTML = '';
+      };
+    }
+  }, function (e) { $('cityResults').innerHTML = '<div>No se pudo buscar (' + e + ').</div>'; });
+};
+$('testAlarm').onclick = function () {
+  unlockAudio(); stopTone(); stopRadio();
+  var prevSound = S.alSound, prevUrl = S.radioUrl;
+  S.alSound = $('alSound').value; S.radioUrl = $('radioUrl').value;
+  closeSettings(); ring();
+  S.alSound = prevSound; S.radioUrl = prevUrl;
+};
+$('testRadio').onclick = function () {
+  unlockAudio(); stopRadio();
+  var prevUrl = S.radioUrl; S.radioUrl = $('radioUrl').value;
+  if (!playRadio(false, function () { toast('No se pudo reproducir ese enlace'); })) toast('Escribe primero el enlace de la emisora');
+  S.radioUrl = prevUrl;
+};
+
+window.relojNoche = { comando: handleCommand, parseTime: function (t) { return parseTime(norm(t)); } };
+
+/* ======================= Arranque ======================= */
+tick();
+setInterval(tick, 1000);
+renderWeather();
+refreshWeather();
+probePhotos(1, function () { showPhoto(true); });
+spHandleRedirect();
+spSchedule(300);
+if (AC) {
+  try { actx = new AC(); if (actx.state === 'running') audioUnlocked = true; } catch (e) {}
+}
+setTimeout(function () { if (!audioUnlocked && S.alOn) $('soundHint').style.display = 'block'; }, 3000);
+})();
+</script>
+</body>
+</html>
